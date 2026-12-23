@@ -772,6 +772,9 @@ a.status-pill:hover { text-decoration: none; background: color-mix(in srgb, var(
 .fc-pan { --line: 5px; position: absolute; padding: 0; border: 0; background: #141210; clip-path: var(--cut); cursor: pointer; transition: left .5s var(--fc-ease), top .5s var(--fc-ease), width .5s var(--fc-ease), height .5s var(--fc-ease), clip-path .5s var(--fc-ease); --fc-ease: cubic-bezier(.3,1.2,.4,1); }
 .fc-pan.is-big { z-index: 1; }
 .fc-pan img { position: absolute; left: var(--line); top: var(--line); width: calc(100% - 2 * var(--line)); height: calc(100% - 2 * var(--line)); object-fit: cover; object-position: center 30%; clip-path: var(--cut); transition: clip-path .5s var(--fc-ease), filter .2s; }
+/* A piece with a sketch: the sketch lies over the finished picture and fades in and out (white paper behind it, for see-through sketches) */
+.fc-pan .fc-sketch { background: #FFF; opacity: 0; transition: clip-path .5s var(--fc-ease), opacity .9s ease-in-out; }
+.fc-pan.is-sketch .fc-sketch { opacity: 1; }
 .fc-pan:not(.is-big):hover img { filter: brightness(1.12) saturate(1.12); }
 .fc-pan:focus-visible { --line: 11px; border-radius: 0; background: var(--accent); outline: none; }
 .fc-name { position: absolute; left: 11%; bottom: clamp(14px, 8%, 26px); max-width: 74%; padding: 4px 9px; border: 2.5px solid #141210; background: #FFF; color: #141210; font-weight: 700; font-size: .85rem; line-height: 1.25; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s; }

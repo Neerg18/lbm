@@ -21,7 +21,7 @@
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
 const NEERG_VERSION = '7.0.29';
-const NEERG_BUILD = NEERG_VERSION + 'c'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
+const NEERG_BUILD = NEERG_VERSION + 'd'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
@@ -164,7 +164,7 @@ const ui = {
     comic: { id: null, pushed: false },
     reader: { id: null, page: 0, panel: 0, side: false, sidePage: null, peek: 0, back: null },
     character: null,
-    featured: { i: 0, timer: null, list: [] },
+    featured: { i: 0, timer: null, fade: null, list: [] },
     lastCommentAt: 0
 };
 
@@ -1483,7 +1483,7 @@ function featuredPosts() {
    small panel swaps it in, and the page moves on by itself every few seconds.
    For each number of pieces, these are the panels' corners as x,y (the big panel first), on a page of 1156 x 676,
    or 334 x 606 on phones */
-const FEATURE_MS = 7000, FEATURE_NEW_DAYS = 14;
+const FEATURE_MS = 7000, FACE_MS = 2600, FEATURE_NEW_DAYS = 14;
 const FC_WIDE = { w: 1156, h: 676, pages: [
     ['0,0 1156,0 1156,676 0,676'],
     ['0,0 760,0 682,676 0,676', '775,0 1156,0 1156,676 697,676'],
@@ -1526,6 +1526,29 @@ function showFeatured() {
         + (isNew ? '<div class="fc-new"><svg viewBox="33 28 160 94" preserveAspectRatio="none" aria-hidden="true"><path d="M37 67 61 62 60 51 75 49 74 33 97 44 108 36 120 41 138 32 141 50 183 42 156 64 178 71 164 79 182 89 154 92 156 102 141 104 135 118 115 107 101 114 90 107 68 114 73 97 56 94 55 81Z"/></svg><b>New</b></div>' : '')
         + '<a class="fc-go" href="#/post/' + p.id + '" data-action="open-post" data-id="' + p.id + '">View piece</a>';
     scheduleFeatured();
+    startSketch(p);
+}
+
+/* A featured piece that has a sketch (see hasSketch) shows both: the big panel fades from the finished piece to the
+   sketch and back, again and again */
+function startSketch(p) {
+    clearTimeout(ui.featured.fade);
+    $$('.fc-pan.is-sketch').forEach(el => el.classList.remove('is-sketch'));
+    if (!hasSketch(p) || reduceMotion()) return;
+    const pan = $('.fc-pan.is-big'), url = safeUrl(p.sketch), im = new Image();
+    const flip = () => {
+        const away = featuredAway();
+        if (!away) pan.classList.toggle('is-sketch');
+        ui.featured.fade = setTimeout(flip, away ? 1000 : FACE_MS);
+    };
+    im.onload = () => {
+        if (!pan.isConnected || !pan.classList.contains('is-big')) return; // moved on while it loaded
+        if (!$('.fc-sketch', pan)) $('img', pan).insertAdjacentHTML('afterend', '<img class="fc-sketch" src="' + esc(url) + '" alt="">');
+        clearTimeout(ui.featured.fade);
+        ui.featured.fade = setTimeout(flip, FACE_MS);
+        scheduleFeatured(FACE_MS * 3 - 100); // finished, sketch, finished, then the next piece
+    };
+    im.src = url;
 }
 
 // Puts each piece in its panel, counting on from the featured one. A panel's box and its cut-out are both in percent, so the page can be any size
@@ -1555,15 +1578,19 @@ function featuredGo(i) {
     ui.featured.i = (i + n) % n;
     showFeatured();
 }
+// Nobody is looking at the page right now
+function featuredAway() {
+    const r = byId('featured').getBoundingClientRect();
+    return document.hidden || ui.view !== 'home' || Modals.stack.length || r.bottom < 0 || r.top > innerHeight;
+}
 // Waits while the tab is hidden, a pop-up is open, the page is off screen, or someone has the mouse or keyboard on it.
 // After a wait it gives the piece its full time again
 function scheduleFeatured(wait = FEATURE_MS) {
     stopFeatured();
     if (reduceMotion() || ui.view !== 'home' || ui.featured.list.length < 2) return;
     ui.featured.timer = setTimeout(() => {
-        const sec = byId('featured'), r = sec.getBoundingClientRect();
-        const busy = document.hidden || Modals.stack.length || r.bottom < 0 || r.top > innerHeight
-            || sec.querySelector(':focus-visible') || (sec.matches(':hover') && window.matchMedia('(hover: hover)').matches);
+        const sec = byId('featured');
+        const busy = featuredAway() || sec.querySelector(':focus-visible') || (sec.matches(':hover') && window.matchMedia('(hover: hover)').matches);
         if (busy) { scheduleFeatured(1000); ui.featured.waited = true; }
         else if (ui.featured.waited) { ui.featured.waited = false; scheduleFeatured(); }
         else featuredGo(ui.featured.i + 1);
