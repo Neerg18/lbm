@@ -8,6 +8,15 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 
 ---
 
+## 7.0.28 · 2026-12-23
+**Featured is now a comic page**
+- **New look for Featured on Home:** the dark frame with the crosshair is gone. Your featured pieces now share one comic page with slanted panels: the featured one fills the big panel, with its title, board, date and likes in a yellow caption box, and a red **New** burst if you posted it in the last two weeks.
+- **Pick a piece:** click a small panel and it glides into the big one while the others move round. Click the big panel, or **View piece**, to open the post. It still moves to the next piece every 7 seconds, and now it waits while the mouse is on it. Visitors who ask for less motion don't get the automatic turning.
+- **Any number of pieces:** there are page layouts for one, two, three, four and five pieces, and phones have a taller page with the small panels along the bottom.
+- **Same settings:** **Admin → Site info → Featured posts on Home** works as before (newest work, most liked, pinned posts only, or hidden), and pieces you blur as NSFW are still left out.
+- **Checked:** every other page was compared with 7.0.27 element by element, on a computer and a phone, and nothing else changed.
+- **Updating by hand:** upload `css/style.css` and `js/logic.js`, then `index.html`. Installing a new `index.html` resets your link preview, and the next time you open Admin it puts it back by itself.
+
 ## 7.0.27 · 2026-11-21
 **A "Working on" card and comic countdowns** · [#38](https://github.com/Neerg18/lbm/pull/38) · [code](https://github.com/Neerg18/lbm/tree/b7bb626)
 - **Working on:** a card on Home with a peek at what you're drawing now. Your work in progress is taped on like a polaroid, shown as a peek hole in a blurred picture, all blurred, a close-up of one spot, or pixelated. Next to it are what it is, a line about it, the stage it's at (Sketch, Lines, Colors, Shading, Done) and a block meter like the loading screen's, with "Updated 2 days ago". It can be a wide card under your banner or a small card in the bar at the bottom of Home, next to the comics and commissions cards. When you pick the finished post, the card turns green with a Finished! stamp and a **See it** button.

@@ -1,5 +1,5 @@
 /*
- NEERG 7.0.27 · style.css
+ NEERG 7.0.28 · style.css
  Every color below comes from your palette in Admin, Colors & style.
  The values in :root are only the defaults used before your settings load.
 */
@@ -756,7 +756,7 @@ a.status-pill:hover { text-decoration: none; background: color-mix(in srgb, var(
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* ═══════════════════════════════════════════
-   HOME: the featured frame, Recent works between the side sliders, then the comic and commissions bar
+   HOME: the featured comic page, Recent works between the side sliders, then the comic and commissions bar
    ═══════════════════════════════════════════ */
 .view[data-view="home"] { padding-bottom: 0; overflow-x: clip; }
 .ha { display: flex; flex-direction: column; gap: clamp(48px, 6vw, 72px); padding: 0 var(--gutter) clamp(64px, 7vw, 96px); }
@@ -765,77 +765,47 @@ a.status-pill:hover { text-decoration: none; background: color-mix(in srgb, var(
 .ha-btn { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); background: #F3EDE2; color: #0F0D14; font-family: var(--font-wide); font-weight: 700; font-size: .75rem; white-space: nowrap; transition: background-color .2s var(--ease); }
 .ha-btn:hover { background: var(--hud); color: #0F0D14; }
 
-/* The featured frame: always a dark screen, so its crosshair yellow and cream text read in both themes.
-   Everything inside is sized in cqw (1cqw = 1% of the frame's width) */
-.ha-frame { position: relative; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 28px; background: #0F0D14; color: #F3EDE2; container-type: inline-size; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--hud) 35%, transparent); }
-.ha-frame-bg { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; object-fit: cover; object-position: center 35%; filter: blur(4px) saturate(1.2) brightness(.5); animation: haKen 16s ease-in-out infinite alternate; }
-.ha-grid { position: absolute; inset: -3.4cqw 0 0 -3.4cqw; background: linear-gradient(rgba(255,197,49,.09) 1px, transparent 1px) 0 0 / 3.4cqw 3.4cqw, linear-gradient(90deg, rgba(255,197,49,.09) 1px, transparent 1px) 0 0 / 3.4cqw 3.4cqw; animation: haGrid 6s linear infinite; }
-.ha-kin { position: absolute; left: -2%; transform: rotate(-2deg); transform-origin: left top; pointer-events: none; }
-.ha-kin.is-top { top: -1.2cqw; }
-.ha-kin.is-bottom { bottom: -5.8cqw; }
-.ha-kin > span { display: block; white-space: nowrap; font-family: var(--font-wide); font-weight: 900; font-size: 9.6cqw; line-height: 1; letter-spacing: -.02em; color: rgba(243,237,226,.9); animation: haRunL var(--dur) linear infinite; }
-.ha-kin.is-bottom > span { animation-name: haRunR; }
-.ha-art { position: absolute; left: 38%; top: 10%; height: 80%; aspect-ratio: 2 / 3; animation: haPop .8s cubic-bezier(.2,.8,.2,1) both; }
-.ha-art img { display: block; width: 100%; height: 100%; object-fit: cover; box-sizing: border-box; border: 3px solid rgba(243,237,226,.92); border-radius: 14px; box-shadow: 0 30px 50px -20px rgba(0,0,0,.85); animation: haFloat 6s ease-in-out infinite; }
-.ha-shine { position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.6) 50%, transparent 65%) 0 0 / 260% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; animation: haShine 1.2s ease-out .35s both; }
-.ha-reticle { position: absolute; left: 44.2cqw; top: 8.6cqw; width: 11cqw; aspect-ratio: 1; pointer-events: none; animation: haLock .9s cubic-bezier(.2,.8,.2,1) .2s both; }
-.ha-reticle svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--hud); stroke-width: 3; }
-.ha-reticle .thick { stroke-width: 6; }
-.ha-reticle .dash { stroke-width: 2.5; stroke-dasharray: 14 18; opacity: .8; }
-.ha-spin { animation: haSpin 9s linear infinite; }
-.ha-reticle i { position: absolute; left: 50%; top: 50%; width: 8%; aspect-ratio: 1; border-radius: 50%; background: var(--hud); transform: translate(-50%, -50%); animation: haPulse 1.6s ease-in-out infinite; }
-.ha-label { position: absolute; left: 4cqw; top: 10.5cqw; display: flex; flex-direction: column; gap: 6px; }
-.ha-hud { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: max(10px, .9cqw); letter-spacing: .14em; text-transform: uppercase; color: var(--hud); }
-.ha-hud svg { width: 14px; height: 14px; animation: haSpin 6s linear infinite; }
-.ha-label b { font-family: var(--font-wide); font-weight: 900; font-size: 4cqw; line-height: 1; animation: haRise .7s cubic-bezier(.2,.8,.2,1) .15s both; }
-.ha-dashes { display: flex; gap: 4px; margin-top: 4px; }
-.ha-dashes i { width: 2.2cqw; height: .45cqw; background: var(--hud); transform-origin: left; animation: haGrow .6s ease-out .3s both; }
-.ha-dashes i:nth-child(2) { width: 1.2cqw; animation-delay: .4s; }
-.ha-dashes i:nth-child(3) { width: .5cqw; animation-delay: .5s; }
-.ha-gauge { display: flex; align-items: center; gap: 12px; margin-top: 1.6cqw; font-family: var(--font-mono); font-size: .7rem; color: var(--hud); }
-.ha-gauge svg { flex: none; width: 46px; height: 46px; fill: none; stroke: color-mix(in srgb, var(--hud) 25%, transparent); stroke-width: 5; transform: rotate(-90deg); }
-.ha-gauge .on { stroke: var(--hud); }
-.ha-gauge > span { display: flex; flex-direction: column; gap: 4px; }
-.ha-gauge > span i { width: 80px; height: 14px; background: repeating-linear-gradient(90deg, var(--hud) 0 2px, transparent 2px 4px, var(--hud) 4px 7px, transparent 7px 9px); animation: haFlicker 3.2s steps(1) infinite; }
-.ha-plus { position: absolute; left: 5cqw; bottom: 8cqw; display: grid; grid-template-columns: repeat(2, auto); gap: .4cqw .8cqw; font-family: var(--font-wide); font-weight: 700; font-size: 2.6cqw; line-height: .8; color: var(--hud); }
-.ha-plus i { font-style: normal; animation: haTwinkle 2.4s ease-in-out infinite; }
-.ha-plus i:nth-child(3) { animation-delay: .8s; }
-.ha-plus i:nth-child(4) { animation-delay: 1.6s; }
-.ha-panel { position: absolute; right: 9cqw; top: 11cqw; width: 22cqw; min-width: 210px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 26px 18px 16px; border: 1.5px solid var(--hud); background: rgba(15,13,20,.62); }
-.ha-scan { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.ha-scan i { position: absolute; left: 0; right: 0; top: 0; height: 100%; background: linear-gradient(rgba(255,197,49,0), rgba(255,197,49,.16), rgba(255,197,49,0)) 0 0 / 100% 26px no-repeat; animation: haScan 3.4s linear infinite; }
-.ha-tagname { position: absolute; left: -1.5px; top: -16px; max-width: calc(100% + 3px); box-sizing: border-box; padding: 4px 12px; background: var(--hud); color: #0F0D14; font-family: var(--font-wide); font-weight: 800; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: haSlide .6s cubic-bezier(.2,.8,.2,1) .1s both; }
-.ha-panel h2 { font-family: var(--font-mono); font-weight: 500; font-size: .75rem; line-height: 1.7; letter-spacing: .04em; animation: haRise .7s cubic-bezier(.2,.8,.2,1) .25s both; }
-.ha-swatches { display: flex; gap: 6px; }
-.ha-swatches i { flex: 1; height: 12px; transform-origin: left; animation: haGrow .5s ease-out both; }
-.ha-arrows { position: absolute; right: 2.2cqw; top: 50%; display: flex; flex-direction: column; gap: 10px; transform: translateY(-50%); }
-.ha-arrows button { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--hud); border-radius: 50%; background: rgba(15,13,20,.6); color: var(--hud); transition: background-color .2s var(--ease), color .2s var(--ease); }
-.ha-arrows button:hover { background: var(--hud); color: #0F0D14; }
-.ha-arrows svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; }
-.ha-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,197,49,.18); }
-.ha-timer i { display: block; height: 100%; background: var(--hud); transform-origin: left; animation: haGrow var(--dur) linear both; }
-.ha-cap { display: none; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
-.ha-cap b { font-family: var(--font-wide); font-weight: 800; font-size: 1.4rem; }
-.ha-cap span { font-family: var(--font-mono); font-size: .75rem; color: var(--text-2); }
-.ha-cap .ha-btn { background: var(--text); color: var(--bg); min-height: 44px; }
-
-@keyframes haKen { to { transform: scale(1.14) translate(-2%, -1.5%); } }
-/* The grid and the scan bar move with transform, which the graphics card does without redrawing them */
-@keyframes haGrid { to { transform: translate(3.4cqw, 3.4cqw); } }
-@keyframes haRunL { to { transform: translateX(-50%); } }
-@keyframes haRunR { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-@keyframes haFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-2.5%) rotate(1deg); } }
-@keyframes haSpin { to { transform: rotate(360deg); } }
-@keyframes haPulse { 50% { transform: translate(-50%, -50%) scale(1.9); opacity: .35; } }
-@keyframes haScan { from { transform: translateY(-30px); } to { transform: translateY(100%); } }
-@keyframes haTwinkle { 50% { opacity: .2; transform: scale(.55); } }
-@keyframes haFlicker { 46% { opacity: .5; } 50% { opacity: 1; } 53% { opacity: .35; } 56% { opacity: 1; } }
-@keyframes haPop { from { opacity: 0; transform: translateY(8%) scale(.9) rotate(-5deg); filter: brightness(2.2); } }
-@keyframes haShine { from { background-position: 130% 0; } to { background-position: -40% 0; } }
-@keyframes haLock { 0% { opacity: 0; transform: scale(1.9) rotate(-60deg); } 60% { opacity: 1; transform: scale(.9) rotate(6deg); } }
-@keyframes haRise { from { opacity: 0; transform: translateY(40%); } }
-@keyframes haSlide { from { opacity: 0; transform: translateX(-24px); } }
-@keyframes haGrow { from { transform: scaleX(0); } }
+/* The featured comic page: white paper and black ink in both themes. logic.js places the panels: each is a box
+   with its slanted shape cut out of it (--cut), so a piece can glide from one panel into another */
+.fc { padding: clamp(12px, 1.9vw, 22px); border-radius: 10px; background: #FBF8EF; color: #141210; box-shadow: 0 0 0 1px rgba(20,18,16,.12), 0 24px 40px -28px rgba(0,0,0,.5); }
+.fc-page { position: relative; container-type: inline-size; height: clamp(440px, min(58vw - 60px, 100svh - var(--topbar-h) - 90px), 780px); }
+.fc-pan { --line: 5px; position: absolute; padding: 0; border: 0; background: #141210; clip-path: var(--cut); cursor: pointer; transition: left .5s var(--fc-ease), top .5s var(--fc-ease), width .5s var(--fc-ease), height .5s var(--fc-ease), clip-path .5s var(--fc-ease); --fc-ease: cubic-bezier(.3,1.2,.4,1); }
+.fc-pan.is-big { z-index: 1; }
+.fc-pan img { position: absolute; left: var(--line); top: var(--line); width: calc(100% - 2 * var(--line)); height: calc(100% - 2 * var(--line)); object-fit: cover; object-position: center 30%; clip-path: var(--cut); transition: clip-path .5s var(--fc-ease), filter .2s; }
+.fc-pan:not(.is-big):hover img { filter: brightness(1.12) saturate(1.12); }
+.fc-pan:focus-visible { --line: 11px; border-radius: 0; background: var(--accent); outline: none; }
+.fc-name { position: absolute; left: 11%; bottom: clamp(14px, 8%, 26px); max-width: 74%; padding: 4px 9px; border: 2.5px solid #141210; background: #FFF; color: #141210; font-weight: 700; font-size: .85rem; line-height: 1.25; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s; }
+.is-big .fc-name { opacity: 0; }
+.fc-words > * { position: absolute; z-index: 2; }
+.fc-cap { left: -8px; top: 24px; max-width: min(36cqw, 520px); padding: 12px 18px 13px; border: 3.5px solid #141210; background: #FFD84A; box-shadow: 6px 6px 0 #141210; pointer-events: none; animation: fcHit .45s cubic-bezier(.2,1.6,.4,1) .12s backwards; }
+.fc-cap h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.6rem, 3.5cqw, 2.9rem); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.fc-cap.is-long h2 { font-size: clamp(1.15rem, 2.3cqw, 1.9rem); line-height: 1.08; }
+.fc-cap p { margin-top: 7px; font-weight: 700; font-size: .95rem; line-height: 1.35; }
+.fc-cap i { font-style: normal; }
+.fc-new { left: calc(var(--edge) - 142px); top: -6px; display: grid; place-items: center; width: 104px; height: 70px; pointer-events: none; animation: fcHit .45s cubic-bezier(.2,1.6,.4,1) .2s backwards; }
+.fc-new svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #E8343F; stroke: #141210; stroke-width: 5; stroke-linejoin: round; }
+.fc-new b { position: relative; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; color: #FFF; transform: rotate(-7deg); }
+.fc-go { left: 22px; bottom: 24px; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 3.5px solid #141210; background: #FFF; color: #141210; font-weight: 800; font-size: 1.05rem; box-shadow: 5px 5px 0 #141210; transition: background-color .15s; }
+.fc-go:hover { background: #FFD84A; color: #141210; }
+@keyframes fcHit { from { opacity: 0; transform: scale(.4) rotate(-8deg); } }
+@media (max-width: 960px) {
+    .fc-name { display: none; }
+    .fc-cap span { display: block; }
+    .fc-cap i { display: none; }
+}
+@media (max-width: 700px) {
+    .fc { border-radius: 6px; }
+    .fc-page { height: min(181cqw, 181vw - 100px, 860px); }
+    .fc-page[data-n="1"] { height: min(125vw, 620px); }
+    .fc-cap { left: -6px; top: 14px; max-width: 76cqw; padding: 9px 13px 10px; box-shadow: 5px 5px 0 #141210; }
+    .fc-cap h2 { font-size: clamp(1.4rem, 8cqw, 2.4rem); }
+    .fc-cap.is-long h2 { font-size: clamp(1.1rem, 5.6cqw, 1.8rem); }
+    .fc-cap p { font-size: .88rem; }
+    .fc-new { left: calc(var(--edge) - 72px); top: -7px; width: 78px; height: 54px; }
+    .fc-new b { font-size: 1rem; }
+    .fc-go { left: 12px; bottom: 41%; }
+    [data-n="1"] .fc-go { bottom: 18px; }
+}
 
 /* Recent works, with a slider column on one or both sides when there's room */
 .ha-mid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
@@ -911,19 +881,11 @@ a.ha-slide:hover .ha-cta { color: var(--hud); }
 .ha-comm strong { font-family: var(--font-wide); font-weight: 800; font-size: clamp(1.1rem, 1.7vw, 1.5rem); line-height: 1.1; overflow-wrap: break-word; }
 
 @media (max-width: 860px) {
-    .ha-frame { aspect-ratio: 4 / 5; }
-    .ha-art { left: 22.5%; top: 14%; height: 66%; }
-    .ha-reticle { left: 35cqw; top: 22cqw; width: 30cqw; }
-    .ha-kin > span { font-size: 22cqw; }
-    .ha-kin.is-bottom { bottom: -10cqw; }
-    .ha-panel, .ha-label, .ha-plus { display: none; }
-    .ha-cap { display: flex; }
     .tile.is-low { margin-top: 0; }
 }
 @media (max-width: 560px) {
     .ha-next { border-radius: 36px; padding: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .ha-timer { display: none; } }
 
 /* ═══════════════════════════════════════════
    FEED
