@@ -1,6 +1,6 @@
 /*
  ╔══════════════════════════════════════════════════════════════════╗
- ║  NEERG 7.0.27 · logic.js                                         ║
+ ║  NEERG 7.0.28 · logic.js                                         ║
  ║  Built on the LBM bridge pattern by applesaucy.                  ║
  ║                                                                  ║
  ║  Parts only some visits need load when they're used (see lazy):  ║
@@ -21,7 +21,7 @@
 
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
-const NEERG_VERSION = '7.0.27';
+const NEERG_VERSION = '7.0.28';
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
@@ -1476,51 +1476,75 @@ function featuredPosts() {
     return list.slice(0, 5);
 }
 
-// Home A: the featured frame. One piece at a time over its own blurred copy, with the title running along the edges;
-// it moves on by itself every few seconds and each new piece plays its entrance again
-const FEATURE_MS = 7000;
-const HUD_STAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0C54 36 64 46 100 50C64 54 54 64 50 100C46 64 36 54 0 50C36 46 46 36 50 0z" fill="currentColor"/></svg>';
+/* The featured page: up to five pieces laid out as one comic page. The featured one fills the big panel. Pressing a
+   small panel swaps it in, and the page moves on by itself every few seconds.
+   For each number of pieces, these are the panels' corners as x,y (the big panel first), on a page of 1156 x 676,
+   or 334 x 606 on phones */
+const FEATURE_MS = 7000, FEATURE_NEW_DAYS = 14;
+const FC_WIDE = { w: 1156, h: 676, pages: [
+    ['0,0 1156,0 1156,676 0,676'],
+    ['0,0 760,0 682,676 0,676', '775,0 1156,0 1156,676 697,676'],
+    ['0,0 660,0 582,676 0,676', '675,0 1156,0 1156,310 635,345', '633,361 1156,326 1156,676 597,676'],
+    ['0,0 660,0 582,676 0,676', '675,0 1156,0 1156,268 640,308', '638,323 890,304 847,676 597,676', '905,303 1156,283 1156,676 862,676'],
+    ['0,0 660,0 582,676 0,676', '675,0 1156,0 1156,268 640,308', '638,323 806,310 764,676 597,676', '821,309 980,297 940,676 779,676', '995,296 1156,283 1156,676 955,676']
+] };
+const FC_TALL = { w: 334, h: 606, pages: [
+    ['0,0 334,0 334,606 0,606'],
+    ['0,0 334,0 334,378 0,404', '0,413 334,387 334,606 0,606'],
+    ['0,0 334,0 334,378 0,404', '0,413 170,400 157,606 0,606', '178,399 334,387 334,606 165,606'],
+    ['0,0 334,0 334,378 0,404', '0,413 114,404 101,606 0,606', '122,404 224,396 211,606 109,606', '232,395 334,387 334,606 219,606'],
+    ['0,0 334,0 334,378 0,404', '0,413 83,407 70,606 0,606', '91,406 167,400 153,606 78,606', '175,399 251,393 237,606 161,606', '259,392 334,387 334,606 245,606']
+] };
+const fcPhone = window.matchMedia('(max-width: 700px)');
+fcPhone.addEventListener('change', () => placeFeatured());
 function postTitle(p) { return excerpt(p.content, 34) || stampTag(p) || 'Untitled piece'; }
 
 function renderFeatured() {
-    const sec = byId('featured');
+    const sec = byId('featured'), page = byId('feat-page');
     const list = ui.featured.list = featuredPosts();
     sec.hidden = !list.length;
     if (!list.length) { stopFeatured(); return; }
     ui.featured.i = Math.min(ui.featured.i, list.length - 1);
+    page.dataset.n = list.length;
+    page.innerHTML = list.map((p, k) => '<button type="button" class="fc-pan" data-id="' + p.id + '" data-index="' + k + '"><img src="' + esc(thumbOf(firstImage(p))) + '" alt="" decoding="async"><span class="fc-name" aria-hidden="true">' + esc(postTitle(p)) + '</span></button>').join('')
+        + '<div class="fc-words" id="feat-words"></div>';
     showFeatured();
 }
 
 function showFeatured() {
-    const list = ui.featured.list, n = list.length, p = list[ui.featured.i];
+    const p = ui.featured.list[ui.featured.i];
     if (!p) return;
-    const img = esc(firstImage(p)), title = postTitle(p), tag = stampTag(p);
-    const open = 'href="#/post/' + p.id + '" data-action="open-post" data-id="' + p.id + '"';
-    const num = String(ui.featured.i + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
-    // Enough copies of the title for each half of the scrolling line to cover the frame, and a pace that stays even for any length
-    const unit = title.length + 3, reps = Math.max(2, Math.ceil(16 / unit));
-    const run = esc(Array(reps).fill(title.toUpperCase() + ' ✦ ').join(''));
-    const line = cls => '<span class="ha-kin ' + cls + '" aria-hidden="true"><span style="--dur:' + (reps * unit * 0.9).toFixed(1) + 's">' + run + run + '</span></span>';
-    const likes = currentConfig.reactionsEnabled ? '<br>' + plural(getInteractions(p.id).likes || 0, 'like') : '';
-    byId('feat-frame').innerHTML = '<img class="ha-frame-bg" src="' + esc(thumbOf(firstImage(p))) + '" alt="">'
-        + '<span class="ha-grid" aria-hidden="true"></span>' + line('is-top') + line('is-bottom')
-        + '<a class="ha-art" ' + open + '><img src="' + img + '" alt="' + esc(p.alt || title) + '"><span class="ha-shine" aria-hidden="true"></span></a>'
-        + '<span class="ha-reticle" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="62"/><path d="M100 0v62M100 138v62M0 100h62M138 100h62"/><path class="thick" d="M100 30v10M100 160v10M30 100h10M160 100h10"/></svg><svg class="ha-spin" viewBox="0 0 200 200"><circle class="dash" cx="100" cy="100" r="80"/></svg><i></i></span>'
-        + '<span class="ha-label" aria-hidden="true"><span class="ha-hud">' + HUD_STAR + 'Featured</span><b>No.' + (postNumbers().get(p.id) || '') + '</b><span class="ha-dashes"><i></i><i></i><i></i></span>'
-        + '<span class="ha-gauge"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="on" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="' + Math.round((ui.featured.i + 1) / n * 100) + ' 100"/></svg><span>' + num + '<i></i></span></span></span>'
-        + '<span class="ha-plus" aria-hidden="true"><i>+</i><i></i><i>+</i><i>+</i></span>'
-        + '<div class="ha-panel"><span class="ha-scan" aria-hidden="true"><i></i></span><span class="ha-tagname">' + esc(title) + '</span>'
-        + '<h2 id="feat-title">' + (tag ? esc(tag) + '<br>' : '') + esc(formatDate(p)) + likes + '</h2>'
-        + '<span class="ha-swatches" id="feat-swatches" aria-hidden="true"></span>'
-        + '<a class="ha-btn" ' + open + '>View piece <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>'
-        + (n > 1 ? '<div class="ha-arrows" role="group" aria-label="Featured pieces"><button type="button" data-action="featured-prev" aria-label="Previous featured piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button><button type="button" data-action="featured-next" aria-label="Next featured piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>'
-            + '<span class="ha-timer" aria-hidden="true"><i style="--dur:' + FEATURE_MS + 'ms"></i></span>' : '');
-    byId('feat-cap').innerHTML = '<b>' + esc(title) + '</b><span>' + (tag ? esc(tag) + ' · ' : '') + esc(formatDate(p)) + '</span><a class="ha-btn" ' + open + '>View piece <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>';
-    paletteOf(firstImage(p)).then(cols => {
-        const box = byId('feat-swatches');
-        if (box && ui.featured.list[ui.featured.i] === p) box.innerHTML = cols.map((c, k) => '<i style="background:' + c + ';animation-delay:' + (0.35 + k * 0.07).toFixed(2) + 's"></i>').join('');
-    });
+    placeFeatured();
+    const title = postTitle(p), likes = currentConfig.reactionsEnabled ? getInteractions(p.id).likes || 0 : 0;
+    const facts = [stampTag(p), formatDate(p)].filter(Boolean).map(esc).join(' · ');
+    const isNew = Number(p.id) > Date.now() - FEATURE_NEW_DAYS * 864e5;
+    byId('feat-words').innerHTML = '<div class="fc-cap' + (title.length > 18 ? ' is-long' : '') + '"><h2>' + esc(title) + '</h2>'
+        + '<p>' + facts + (likes ? '<span>' + (facts ? '<i> · </i>' : '') + plural(likes, 'like') + '</span>' : '') + '</p></div>'
+        + (isNew ? '<div class="fc-new"><svg viewBox="33 28 160 94" preserveAspectRatio="none" aria-hidden="true"><path d="M37 67 61 62 60 51 75 49 74 33 97 44 108 36 120 41 138 32 141 50 183 42 156 64 178 71 164 79 182 89 154 92 156 102 141 104 135 118 115 107 101 114 90 107 68 114 73 97 56 94 55 81Z"/></svg><b>New</b></div>' : '')
+        + '<a class="fc-go" href="#/post/' + p.id + '" data-action="open-post" data-id="' + p.id + '">View piece</a>';
     scheduleFeatured();
+}
+
+// Puts each piece in its panel, counting on from the featured one. A panel's box and its cut-out are both in percent, so the page can be any size
+function placeFeatured() {
+    const list = ui.featured.list, n = list.length, layout = fcPhone.matches ? FC_TALL : FC_WIDE;
+    const pc = v => +(v * 100).toFixed(2) + '%';
+    $$('.fc-pan', byId('feat-page')).forEach((el, k) => {
+        const slot = (k - ui.featured.i + n) % n, big = slot === 0, title = postTitle(list[k]);
+        const corners = layout.pages[n - 1][slot].split(' ').map(c => c.split(',').map(Number));
+        const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
+        const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+        el.style.cssText = 'left:' + pc(x / layout.w) + ';top:' + pc(y / layout.h) + ';width:' + pc(w / layout.w) + ';height:' + pc(h / layout.h)
+            + ';--cut:polygon(' + corners.map(c => pc((c[0] - x) / w) + ' ' + pc((c[1] - y) / h)).join(',') + ')';
+        el.classList.toggle('is-big', big);
+        el.dataset.action = big ? 'open-post' : 'featured-pick';
+        el.setAttribute('aria-label', (big ? 'View ' : 'Feature ') + title);
+        if (!big) return;
+        byId('feat-page').style.setProperty('--edge', pc(corners[1][0] / layout.w));
+        // The small copy is enough for a small panel. The big one gets the full picture, once it's here
+        const img = $('img', el), full = firstImage(list[k]);
+        if (img.getAttribute('src') !== full) { const im = new Image(); im.onload = () => { img.src = full; }; im.src = full; }
+    });
 }
 
 function featuredGo(i) {
@@ -1528,43 +1552,21 @@ function featuredGo(i) {
     ui.featured.i = (i + n) % n;
     showFeatured();
 }
-// Waits while the tab is hidden, a pop-up is open, the frame is off screen or someone is using its buttons
+// Waits while the tab is hidden, a pop-up is open, the page is off screen, or someone has the mouse or keyboard on it.
+// After a wait it gives the piece its full time again
 function scheduleFeatured(wait = FEATURE_MS) {
     stopFeatured();
     if (reduceMotion() || ui.view !== 'home' || ui.featured.list.length < 2) return;
     ui.featured.timer = setTimeout(() => {
         const sec = byId('featured'), r = sec.getBoundingClientRect();
-        if (document.hidden || Modals.stack.length || r.bottom < 0 || r.top > innerHeight || sec.contains(document.activeElement)) scheduleFeatured(1000);
+        const busy = document.hidden || Modals.stack.length || r.bottom < 0 || r.top > innerHeight
+            || sec.querySelector(':focus-visible') || (sec.matches(':hover') && window.matchMedia('(hover: hover)').matches);
+        if (busy) { scheduleFeatured(1000); ui.featured.waited = true; }
+        else if (ui.featured.waited) { ui.featured.waited = false; scheduleFeatured(); }
         else featuredGo(ui.featured.i + 1);
     }, wait);
 }
 function stopFeatured() { clearTimeout(ui.featured.timer); ui.featured.timer = null; }
-
-// The five most common colors in a picture, for the swatches under the featured details
-const paletteJobs = new Map();
-function paletteOf(url) {
-    if (!paletteJobs.has(url)) paletteJobs.set(url, new Promise(resolve => {
-        const im = new Image();
-        im.crossOrigin = 'anonymous';
-        im.onerror = () => resolve([]);
-        im.onload = () => {
-            try {
-                const cv = document.createElement('canvas'); cv.width = cv.height = 32;
-                const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, 32, 32);
-                const d = cx.getImageData(0, 0, 32, 32).data, counts = new Map();
-                for (let k = 0; k < d.length; k += 4) {
-                    if (d[k + 3] < 128) continue;
-                    const key = (d[k] >> 5) << 6 | (d[k + 1] >> 5) << 3 | d[k + 2] >> 5;
-                    counts.set(key, (counts.get(key) || 0) + 1);
-                }
-                const hex = v => (v * 32 + 16).toString(16).padStart(2, '0');
-                resolve(Array.from(counts.entries()).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([key]) => '#' + hex(key >> 6) + hex(key >> 3 & 7) + hex(key & 7)));
-            } catch (e) { resolve([]); }
-        };
-        im.src = thumbOf(url);
-    }));
-    return paletteJobs.get(url);
-}
 
 function renderTagChips() {
     const box = byId('feed-tags'); if (!box) return;
@@ -3822,8 +3824,7 @@ const actions = {
     },
     'clear-filters': () => { ui.feed.tag = 'all'; ui.feed.q = ''; byId('feed-search').value = ''; renderTagChips(); renderFeed(); },
     'feed-more': () => { const keep = $$('#feed-grid .tile').length; ui.feed.limit += FEED_STEP; renderFeed(keep); },
-    'featured-prev': () => featuredGo(ui.featured.i - 1),
-    'featured-next': () => featuredGo(ui.featured.i + 1),
+    'featured-pick': el => featuredGo(Number(el.dataset.index)),
 
     'open-board': el => { ui.gallery.board = el.dataset.key; ui.gallery.limit = BOARD_STEP; renderGallery(); updateTitle(); window.scrollTo(0, 0); },
     'close-board': () => { ui.gallery.board = null; renderGallery(); updateTitle(); },
@@ -3962,7 +3963,7 @@ function bindEvents() {
         const full = fullOf(e.target.getAttribute('src'));
         if (full) { e.target.src = full; return; }
         e.target.classList.remove('is-loading');
-        if (e.target.closest('.tile-media, .ha-frame, .ha-slide, .ha-next, .hero-panel, .zg-pola-img, .zg-sticker, .zc-cover, .cm-art, .page-thumb, .m-thumb')) e.target.classList.add('is-broken');
+        if (e.target.closest('.tile-media, .fc-pan, .ha-slide, .ha-next, .hero-panel, .zg-pola-img, .zg-sticker, .zc-cover, .cm-art, .page-thumb, .m-thumb')) e.target.classList.add('is-broken');
     }, true);
 
     // Hover to play video previews
