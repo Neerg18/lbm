@@ -16,7 +16,7 @@ The newest version is always [`one-file/index.html`](../one-file/index.html).
 
 To go to a newer version again, do the same with that version's file.
 
-> **Good to know (December 2026):** the helper that saves your site to Neocities stopped accepting files called `posts.js` and `comics.js`, which is where every version up to 7.0.28 keeps your posts and comics. Those versions still show your site and save settings, but they can't save new posts, edits, pins or comics. **To keep posting, stay on 7.0.29 or newer.**
+> **Good to know (December 2026):** the helper that saves your site to Neocities stopped accepting files called `posts.js` and `comics.js`, which is where every version up to 7.0.28 keeps your posts and comics. Those versions still show your site and save settings, but they can't save new posts, edits, pins or comics. They also miss a security fix for comments. **To keep posting, stay on 7.0.29 or newer.**
 >
 > If you go back anyway, also upload `posts.js` and `comics.js` from the backup you made in step 1, before you change anything in Admin. The older version reads your posts and comics from those two files.
 

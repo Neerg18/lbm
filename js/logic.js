@@ -21,7 +21,7 @@
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
 const NEERG_VERSION = '7.0.29';
-const NEERG_BUILD = NEERG_VERSION + 'b'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
+const NEERG_BUILD = NEERG_VERSION + 'c'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
@@ -136,7 +136,6 @@ let pendingOps = [];
 let globalAdminHash = null, globalSalt = null, globalAuthToken = null, globalApiKey = null;
 let sessionPassword = null;
 let isAdminLoggedIn = false;
-let hasRemoteSystem = false;
 let dataReady = false;
 let savedAt = 0; // when the system.js this page knows was saved
 
@@ -789,6 +788,8 @@ function commPage() { return Object.assign({}, COMM_DEFAULTS, currentConfig.comm
 function siteName() { return currentConfig.siteName || 'NEERG'; }
 // Once Admin has written feed.xml (and the feed is on), the footer links to it
 function feedShown() { return !!currentConfig.feedLive && !currentConfig.feedOff; }
+// feed.xml, or rss.xml (the original LBM's name) on sites whose upload helper refused feed.xml
+function feedFile() { return currentConfig.feedFile === 'rss.xml' ? 'rss.xml' : 'feed.xml'; }
 // The browser tab says where you are: a piece's or comic's name, the page ("Gallery · NEERG"), or the site's title at home
 const PAGE_NAMES = { gallery: 'Gallery', characters: 'Characters', comics: 'Comics', commissions: 'Commissions', about: 'About', admin: 'Admin' };
 function updateTitle() {
@@ -814,7 +815,8 @@ function applyVisualConfig() {
     const tg = byId('hero-tagline'); if (tg) { tg.textContent = cfg.tagline || ''; tg.hidden = !cfg.tagline; }
     const fc = byId('footer-copy'); if (fc) fc.textContent = cfg.copyright ? '© ' + cfg.copyright : '';
     const fv = byId('footer-version'); if (fv) fv.textContent = 'NEERG ' + NEERG_VERSION;
-    const ff = byId('footer-feed'); if (ff) ff.hidden = !feedShown();
+    const ff = byId('footer-feed'); if (ff) { ff.hidden = !feedShown(); $('a', ff).href = feedFile(); }
+    const fl = $('link[type="application/rss+xml"]'); if (fl) fl.href = feedFile();
     const ft = byId('feed-title'); if (ft) ft.textContent = 'Recent ' + (cfg.leafletsName || 'works').toLowerCase();
 
     // Profile picture everywhere
@@ -1160,7 +1162,6 @@ function mergeConfig(siteConfig) {
 
 function parseSystemData() {
     const system = decodeGlobal('AZUMINT_SYSTEM');
-    hasRemoteSystem = !!system;
     let sys = system;
     if (!sys && IS_LOCAL_FILE) {
         const local = readJSON(KEYS.system, null);
@@ -1187,7 +1188,7 @@ function parseSystemData() {
     comicsCache = list('comics', 'AZUMINT_COMICS', 'comics.js', KEYS.comics);
 
     const inter = decodeGlobal('AZUMINT_INTERACTIONS');
-    interactionsRemote = (inter && typeof inter === 'object') ? inter : (IS_LOCAL_FILE ? (readJSON(KEYS.interactions, {}) || {}) : {});
+    interactionsRemote = cleanInteractions((inter && typeof inter === 'object') ? inter : (IS_LOCAL_FILE ? readJSON(KEYS.interactions, {}) : {}));
     pendingOps = readJSON(KEYS.ops, []) || [];
     rebuildInteractions();
 
@@ -2720,6 +2721,20 @@ async function deleteComment(postId, cid) {
    uploading, so two visitors never erase each other.
    ═════════════════════════════════════════════ */
 
+/* Visitors' browsers write interactions.js, so whatever is in it is put into its expected shape before it's used:
+   whole numbers for the counts and comment ids. Names, dates and comments are text, and get escaped when shown. */
+function cleanInteractions(data) {
+    const count = v => Math.max(0, Math.floor(Number(v)) || 0);
+    const id = v => Number.isFinite(Number(v)) ? Number(v) : parseInt(hashText(String(v)), 36);
+    const out = {};
+    Object.entries(data || {}).forEach(([key, e]) => {
+        if (!e || typeof e !== 'object') return;
+        const comments = (Array.isArray(e.comments) ? e.comments : []).filter(c => c && typeof c === 'object')
+            .map(c => Object.assign({}, c, { id: id(c.id), parentId: c.parentId ? id(c.parentId) : null }));
+        out[key] = Object.assign({}, e, { likes: count(e.likes), dislikes: count(e.dislikes), comments });
+    });
+    return out;
+}
 function ensureEntry(data, id) {
     if (!data[id]) data[id] = { likes: 0, dislikes: 0, comments: [] };
     if (!Array.isArray(data[id].comments)) data[id].comments = [];
@@ -2766,7 +2781,8 @@ async function fetchRemoteInteractions() {
         const txt = await res.text();
         const m = txt.match(/AZUMINT_INTERACTIONS\s*=\s*["']([^"']*)["']/);
         if (!m) return null;
-        return JSON.parse(base64ToUnicode(m[1]));
+        const data = JSON.parse(base64ToUnicode(m[1]));
+        return data && typeof data === 'object' ? cleanInteractions(data) : null;
     } catch (e) { return null; }
 }
 
@@ -3410,7 +3426,7 @@ function finishBridgeJob(result) {
     const job = Bridge.busy; if (!job) return;
     clearTimeout(job.timer);
     Bridge.busy = null;
-    lastSyncFailed = !result.success;
+    noteSave(job.message.filename, result.success);
     job.resolve(result);
     updateSyncChip();
     setTimeout(pumpBridge, 60);
@@ -3440,12 +3456,14 @@ async function requestTokenGeneration(key, pass) {
     });
 }
 
-let lastSyncFailed = false;
+// The files whose last save didn't reach the site. Only these two count: a refused feed or preview says so in its own place
+const unsaved = new Set();
+function noteSave(file, ok) { if (ok) unsaved.delete(file); else if (file === 'system.js' || file === 'interactions.js') unsaved.add(file); }
 function updateSyncChip() {
     const chip = byId('sync-chip'); if (!chip) return;
     const n = Bridge.queue.length + (Bridge.busy ? 1 : 0);
     if (n) { chip.dataset.state = 'syncing'; chip.textContent = n > 1 ? 'Syncing ' + n + ' files' : 'Syncing'; }
-    else if (lastSyncFailed) { chip.dataset.state = 'error'; chip.textContent = 'Last sync failed'; chip.title = 'Click Sync everything to try again'; }
+    else if (unsaved.size) { chip.dataset.state = 'error'; chip.textContent = 'Last sync failed'; chip.title = 'Click Sync everything to try again'; }
     else { chip.dataset.state = 'idle'; chip.textContent = 'All changes synced'; chip.title = ''; }
 }
 
@@ -3515,7 +3533,7 @@ async function uploadToBridge(target, opts = {}) {
     } else if (target === 'page') {
         fileContent = opts.content || ''; filename = 'index.html';
     } else if (target === 'feed') {
-        fileContent = opts.content || ''; filename = 'feed.xml';
+        fileContent = opts.content || ''; filename = feedFile();
     } else if (target === 'media_only') {
         if (!opts.mediaFile) return { success: false, message: 'no file' };
         const raw = opts.mediaPath || 'img/' + safeFileName(opts.mediaFile.name, opts.mediaFile.type);
@@ -3527,7 +3545,7 @@ async function uploadToBridge(target, opts = {}) {
     }, target === 'media_only' ? 120000 : 45000);
     if (!result.success) {
         const msg = result.message || '';
-        // A refused index.html or feed.xml is about the file, not the connection (see admin.js)
+        // A refused index.html or feed is about the file, not the connection (see admin.js)
         if (isAdminLoggedIn && target !== 'page' && target !== 'feed' && /invalid|403|credential|corrupt/i.test(msg)) openRepair();
         else if (isAdminLoggedIn && !opts.quiet) showToast('Couldn\'t sync ' + (filename || 'that file') + '. ' + (msg || 'Try again.'), 'error');
     }
@@ -3562,6 +3580,7 @@ async function syncSite(what, labels) {
     }
     const t = showToast(labels[0], 'loading');
     const r = await uploadToBridge('system', { quiet: true });
+    noteSave('system.js', r.success); updateSyncChip(); // also when it was stopped before sending
     dismissToast(t);
     if (r.success) {
         showToast(labels[1]);
@@ -3791,9 +3810,9 @@ async function generateSystem() {
     hideSetup();
     applyVisualConfig(); renderHome();
     if (IS_LOCAL_FILE) { saveDataLocally(); downloadSystemJS(); showToast('Put the downloaded system.js next to index.html.', 'info'); }
-    else await saveSystem();
+    const saved = IS_LOCAL_FILE || (await saveSystem()).success;
     setHash('#/admin', false); route();
-    showToast('Your site is ready. Make your first post.');
+    if (saved) showToast('Your site is ready. Make your first post.');
 }
 
 async function restoreFromBackup() {
