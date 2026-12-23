@@ -87,20 +87,52 @@ async function saveInteractionsOverwrite() {
     return r;
 }
 
+/* Sync everything. A file whose copy on the site already matches isn't sent again. Sending all four every time
+   meant that any one the upload helper turned down counted as a failure, even with the site up to date. */
+const SYNC_DATA = { system: () => systemPayload(), posts: () => postsCache, comics: () => comicsCache };
+async function isLive(target) {
+    // Likes and comments waiting here have just been added to the site's own copy (syncInteractions), so as long as
+    // that copy is readable there's nothing to send. Sending this page's copy could undo newer ones from visitors.
+    if (target === 'interactions') {
+        const live = await fetchRemoteInteractions(), some = o => Object.keys(o || {}).length > 0;
+        return !!live && (some(live) || !some(interactionsCache));
+    }
+    try {
+        const res = await fetch(target + '.js?v=' + Date.now(), { cache: 'no-store' });
+        return res.ok && (await res.text()).includes('"' + unicodeToBase64(JSON.stringify(SYNC_DATA[target]())) + '"');
+    } catch (e) { return false; }
+}
+async function syncOne(target) {
+    if (target === 'interactions' && pendingOps.length) {
+        await syncInteractions();
+        if (pendingOps.length) return { success: false };
+    }
+    if (await isLive(target)) return { success: true };
+    return uploadToBridge(target, { quiet: true });
+}
 async function forceSyncAll() {
     if (isLocalMode()) { downloadBackup(); return; }
     saveDataLocally();
     const t = showToast('Syncing all four files', 'loading');
-    const results = [];
-    results.push(await uploadToBridge('system', { quiet: true }));
-    results.push(await uploadToBridge('posts', { quiet: true }));
-    results.push(await uploadToBridge('comics', { quiet: true }));
-    if (pendingOps.length) { await syncInteractions(); results.push({ success: !pendingOps.length }); }
-    else results.push(await uploadToBridge('interactions', { data: interactionsCache, quiet: true }));
+    attachPreviews(); sanitizeBeforeSave(); // as uploadToBridge does, so the comparison is with what would be saved
+    const failed = [];
+    let why = '';
+    for (const target of ['system', 'posts', 'comics', 'interactions']) {
+        let r = await syncOne(target);
+        const msg = r.message || '';
+        // Once more after a short wait, unless waiting can't help (a refused key, a file that didn't load, logged out)
+        if (!r.success && !/invalid|403|credential|corrupt|load failed|no session/i.test(msg)) {
+            await new Promise(res => setTimeout(res, 5000));
+            r = await syncOne(target);
+        }
+        if (!r.success) { failed.push(target + '.js'); why = r.message || msg || why; }
+    }
     dismissToast(t);
-    const failed = results.filter(r => !r.success).length;
-    if (failed) showToast(failed + ' of 4 files didn\'t sync. Try again in a moment.', 'error');
-    else showToast('Everything synced');
+    lastSyncFailed = failed.length > 0;
+    updateSyncChip();
+    if (!failed.length) { showToast('Everything synced'); return; }
+    why = why === 'load failed' ? LOAD_FAILED_MSG : why === 'no session' ? 'Your admin session ended. Log in again to save.' : why ? 'The upload helper said: ' + why.slice(0, 120) : 'Try again in a few minutes.';
+    showToast('Couldn\'t sync ' + failed.join(', ') + '. ' + why, 'error');
 }
 
 function downloadBackup() {
