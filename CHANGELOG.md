@@ -10,7 +10,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 ---
 
 ## 7.0.29 · 2026-12-23
-**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/018320c)
+**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/74fab85)
 - **Pick a style:** the Side sliders on Home can now look like the ads you see for games, films and events. **Admin → Home page → Side sliders** has a new **Style** menu, and the preview next to it shows each one with your own art:
   - **Event banner:** a tall banner with slanted art, moving tape and a big title, in colors taken from each picture;
   - **Now showing (cinema):** the title in lights, your art in a lit poster case, two small **Next up** pictures you can click, and a ticket for a button;
@@ -22,6 +22,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 - **Fewer doubles:** the two sides now stay half a list apart, so they don't show the same piece at the same time, which could happen with random art and the commissions mix. Holding one side still with the mouse can still bring them together for a moment. On phones, the slider now starts with the first piece in your list instead of one from the middle.
 - **Checked:** with the Original style on, every page was compared with 7.0.28 element by element, on a computer and a phone, and only the order of the slides differs.
 - **Updating by hand:** upload `css/style.css`, `js/logic.js` and `js/admin.js`, then `index.html`. Installing a new `index.html` resets your link preview, and the next time you open Admin it puts it back by itself.
+- **Hotfix (Dec 23): posts, pins and comics save again.** Admin said "Couldn't sync posts.js. The upload helper said: Forbidden filename." The helper that saves your site to Neocities changed on December 3 and now only takes the file names the original LBM uses, so nothing in `posts.js` or `comics.js` could be saved. (The sync hotfix under 7.0.28 only stopped sending files that hadn't changed, which hid this.) Your posts and comics now go into `system.js`, the way the original does it. They move by themselves the first time you save anything, and the old `posts.js` and `comics.js` stay on your site untouched. Since one save now carries everything, it's also more careful: it won't save if your posts didn't load, or if your site was changed in another tab or on another device after the page opened. **Back up** still gives you all four files. If you update by hand, upload `js/logic.js` and `js/admin.js`, then `index.html`. Versions before this fix can't save posts or comics anymore: see [older versions](older-versions/README.md). · [#44](https://github.com/Neerg18/lbm/pull/44)
 
 ## 7.0.28 · 2026-12-23
 **Featured is now a comic page** · [#40](https://github.com/Neerg18/lbm/pull/40) · [code](https://github.com/Neerg18/lbm/tree/d61ab45)

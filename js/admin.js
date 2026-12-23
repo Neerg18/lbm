@@ -87,9 +87,8 @@ async function saveInteractionsOverwrite() {
     return r;
 }
 
-/* Sync everything. A file whose copy on the site already matches isn't sent again. Sending all four every time
+/* Sync everything. A file whose copy on the site already matches isn't sent again. Sending every file each time
    meant that any one the upload helper turned down counted as a failure, even with the site up to date. */
-const SYNC_DATA = { system: () => systemPayload(), posts: () => postsCache, comics: () => comicsCache };
 async function isLive(target) {
     // Likes and comments waiting here have just been added to the site's own copy (syncInteractions), so as long as
     // that copy is readable there's nothing to send. Sending this page's copy could undo newer ones from visitors.
@@ -98,8 +97,8 @@ async function isLive(target) {
         return !!live && (some(live) || !some(interactionsCache));
     }
     try {
-        const res = await fetch(target + '.js?v=' + Date.now(), { cache: 'no-store' });
-        return res.ok && (await res.text()).includes('"' + unicodeToBase64(JSON.stringify(SYNC_DATA[target]())) + '"');
+        const res = await fetch('system.js?v=' + Date.now(), { cache: 'no-store' });
+        return res.ok && (await res.text()).includes('"' + unicodeToBase64(JSON.stringify(systemPayload())) + '"');
     } catch (e) { return false; }
 }
 async function syncOne(target) {
@@ -113,26 +112,25 @@ async function syncOne(target) {
 async function forceSyncAll() {
     if (isLocalMode()) { downloadBackup(); return; }
     saveDataLocally();
-    const t = showToast('Syncing all four files', 'loading');
+    const t = showToast('Syncing your site', 'loading');
     attachPreviews(); sanitizeBeforeSave(); // as uploadToBridge does, so the comparison is with what would be saved
     const failed = [];
     let why = '';
-    for (const target of ['system', 'posts', 'comics', 'interactions']) {
+    for (const target of ['system', 'interactions']) {
         let r = await syncOne(target);
         const msg = r.message || '';
-        // Once more after a short wait, unless waiting can't help (a refused key, a file that didn't load, logged out)
-        if (!r.success && !/invalid|403|credential|corrupt|load failed|no session/i.test(msg)) {
+        // Once more after a short wait, unless waiting can't help (a refused key, a file that didn't load, logged out, changed elsewhere)
+        if (!r.success && !/invalid|403|credential|corrupt|load failed|no session|saved elsewhere/i.test(msg)) {
             await new Promise(res => setTimeout(res, 5000));
             r = await syncOne(target);
         }
-        if (!r.success) { failed.push(target + '.js'); why = r.message || msg || why; }
+        if (!r.success) { failed.push(target === 'system' ? 'your posts, comics and settings' : 'likes and comments'); why = r.message || msg || why; }
     }
     dismissToast(t);
     lastSyncFailed = failed.length > 0;
     updateSyncChip();
     if (!failed.length) { showToast('Everything synced'); return; }
-    why = why === 'load failed' ? LOAD_FAILED_MSG : why === 'no session' ? 'Your admin session ended. Log in again to save.' : why ? 'The upload helper said: ' + why.slice(0, 120) : 'Try again in a few minutes.';
-    showToast('Couldn\'t sync ' + failed.join(', ') + '. ' + why, 'error');
+    showToast('Couldn\'t sync ' + failed.join(' or ') + '. ' + (saveProblem(why) || 'Try again in a few minutes.'), 'error');
 }
 
 function downloadBackup() {
@@ -2111,7 +2109,7 @@ function saveSocialLinks() {
 function formatBytes(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
 function fileSizes() {
     const enc = (name, obj) => new Blob(['window.' + name + ' = "' + unicodeToBase64(JSON.stringify(obj)) + '";']).size;
-    return { system: enc('AZUMINT_SYSTEM', systemPayload()), posts: enc('AZUMINT_POSTS', postsCache), comics: enc('AZUMINT_COMICS', comicsCache), interactions: enc('AZUMINT_INTERACTIONS', interactionsCache) };
+    return { system: enc('AZUMINT_SYSTEM', { ...systemPayload(), posts: undefined, comics: undefined }), posts: enc('AZUMINT_POSTS', postsCache), comics: enc('AZUMINT_COMICS', comicsCache), interactions: enc('AZUMINT_INTERACTIONS', interactionsCache) };
 }
 function cleanupLog(msg, type) {
     const log = byId('cleanup-log'); const dim = $('.dim', log); if (dim) dim.remove();
@@ -2142,7 +2140,7 @@ function refreshCleanupStats() {
     if (orphans.length) issues.push(['warn', plural(orphans.length, 'like and comment set') + ' for deleted posts']);
     let b64 = 0, b64size = 0;
     postsCache.forEach(p => { mediaList(p).forEach(m => { if (String(m).startsWith('data:')) { b64++; b64size += m.length; } }); if (p.content && p.content.includes('data:image/')) b64++; });
-    if (b64) issues.push(['warn', plural(b64, 'image') + ' stored inside posts.js (about ' + formatBytes(b64size) + '). This is the biggest cause of slow loading.']);
+    if (b64) issues.push(['warn', plural(b64, 'image') + ' stored inside your posts (about ' + formatBytes(b64size) + '). This is the biggest cause of slow loading.']);
     byId('cleanup-issues').innerHTML = issues.length
         ? issues.map(i => '<div class="issue ' + i[0] + '"><i class="fa-solid ' + (i[0] === 'warn' ? 'fa-triangle-exclamation' : 'fa-circle-info') + '" aria-hidden="true"></i>' + esc(i[1]) + '</div>').join('')
         : '<div class="issue clean"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Nothing to fix. Your data is tidy.</div>';
@@ -2222,9 +2220,7 @@ async function runCleanup(fn, btn) {
     refreshCleanupStats();
     renderHome();
     if (btn) { btn.classList.remove('is-running'); btn.classList.add('is-done'); }
-    if (changed.system) await saveSystem();
-    if (changed.posts) await savePosts();
-    if (changed.comics) await saveComics();
+    if (changed.system || changed.posts || changed.comics) await saveAll();
     if (changed.interactions) await saveInteractionsOverwrite();
     if (Object.values(changed).some(Boolean)) cleanupLog('Synced changes', 'success');
 }
@@ -2337,7 +2333,7 @@ async function runShrink() {
         txt.textContent = 'Saving your posts';
         swapImageRefs(map);
         applyVisualConfig(); renderHome(); renderComics();
-        await savePosts(); await saveComics(); await saveSystem();
+        await saveAll();
         const left = readJSON(KEYS.shrinkLeftovers, []) || [];
         writeJSON(KEYS.shrinkLeftovers, left.concat(done.filter(n => !left.includes(n))));
         cleanupLog('Shrank ' + plural(done.length, 'image') + ' from ' + formatBytes(before) + ' to ' + formatBytes(after) + ' (' + Math.round((1 - after / before) * 100) + '% smaller)', 'success');
@@ -2438,7 +2434,7 @@ async function runPreviews() {
     if (made || measured) {
         txt.textContent = 'Saving your posts';
         renderHome(); renderComics(); renderGallery();
-        await savePosts(); await saveComics(); await saveSystem();
+        await saveAll();
         if (made) cleanupLog('Made ' + plural(made, 'small preview'), 'success');
         if (measured) cleanupLog('Saved the shape of ' + plural(measured, 'picture'), 'success');
     }
@@ -2650,7 +2646,7 @@ function downloadLinkPreviewPage() { if (lpPage) downloadFile(lpPage, 'index.htm
 
 /* ═════════════════════════════════════════════
    ADMIN: BACKUP REMINDER
-   Your posts, comics, likes and settings live only in four files on Neocities, so the dashboard asks
+   Your posts, comics, likes and settings live only in two files on Neocities, so the dashboard asks
    for a fresh backup when this device's last one is two weeks old, or there isn't one yet.
    ═════════════════════════════════════════════ */
 
