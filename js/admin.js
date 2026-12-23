@@ -3050,7 +3050,7 @@ const ADMIN_HTML = `
             </div>
             <ol class="queue" id="np-queue"></ol>
             <div class="field">
-                <span>Sketch <em>(optional: adds a slider so visitors can compare it with the first picture)</em></span>
+                <span>Sketch <em>(optional: adds a slider so visitors can compare it with the first picture, and Featured on Home shows both)</em></span>
                 <div class="inline-form">
                     <input type="text" id="np-sketch" placeholder="img/sketch.png or https://..." aria-label="Sketch link">
                     <label class="btn file-btn"><i class="fa-solid fa-upload" aria-hidden="true"></i> Upload<input type="file" accept="image/*" data-upload-target="np-sketch" hidden></label>
