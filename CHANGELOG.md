@@ -9,7 +9,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 ---
 
 ## 7.0.28 · 2026-12-23
-**Featured is now a comic page**
+**Featured is now a comic page** · [#40](https://github.com/Neerg18/lbm/pull/40) · [code](https://github.com/Neerg18/lbm/tree/d61ab45)
 - **New look for Featured on Home:** the dark frame with the crosshair is gone. Your featured pieces now share one comic page with slanted panels: the featured one fills the big panel, with its title, board, date and likes in a yellow caption box, and a red **New** burst if you posted it in the last two weeks.
 - **Pick a piece:** click a small panel and it glides into the big one while the others move round. Click the big panel, or **View piece**, to open the post. It still moves to the next piece every 7 seconds, and now it waits while the mouse is on it. Visitors who ask for less motion don't get the automatic turning.
 - **Any number of pieces:** there are page layouts for one, two, three, four and five pieces, and phones have a taller page with the small panels along the bottom.
