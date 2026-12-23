@@ -9,6 +9,20 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 
 ---
 
+## 7.0.29 · 2026-12-23
+**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/018320c)
+- **Pick a style:** the Side sliders on Home can now look like the ads you see for games, films and events. **Admin → Home page → Side sliders** has a new **Style** menu, and the preview next to it shows each one with your own art:
+  - **Event banner:** a tall banner with slanted art, moving tape and a big title, in colors taken from each picture;
+  - **Now showing (cinema):** the title in lights, your art in a lit poster case, two small **Next up** pictures you can click, and a ticket for a button;
+  - **Takeover:** both sides and a strip over Recent works show one piece together. With one side, that side shows the art and the words;
+  - **Original:** the look from before.
+- **What you see after updating:** Event banner, since it's the first style. Pick **Original** to go back. Where the sliders sit and what they show stay as you set them.
+- **They write themselves:** the words come from the piece: its title, board or page count, date and likes, with **New art** or **New comic** for its first two weeks and **Most liked** for your top piece. Your own images have no title, so Event banner shows them plain and the other two use your site's name.
+- **Easier to read and click:** the new styles stay in view while Recent works scrolls by, wait while the mouse or keyboard is on them, and don't move by themselves for visitors who ask for less motion. If your sliders changed every 3 seconds (the old setting), they now change every 5; the **Change every** setting still works.
+- **Fewer doubles:** the two sides now stay half a list apart, so they don't show the same piece at the same time, which could happen with random art and the commissions mix. Holding one side still with the mouse can still bring them together for a moment. On phones, the slider now starts with the first piece in your list instead of one from the middle.
+- **Checked:** with the Original style on, every page was compared with 7.0.28 element by element, on a computer and a phone, and only the order of the slides differs.
+- **Updating by hand:** upload `css/style.css`, `js/logic.js` and `js/admin.js`, then `index.html`. Installing a new `index.html` resets your link preview, and the next time you open Admin it puts it back by itself.
+
 ## 7.0.28 · 2026-12-23
 **Featured is now a comic page** · [#40](https://github.com/Neerg18/lbm/pull/40) · [code](https://github.com/Neerg18/lbm/tree/d61ab45)
 - **New look for Featured on Home:** the dark frame with the crosshair is gone. Your featured pieces now share one comic page with slanted panels: the featured one fills the big panel, with its title, board, date and likes in a yellow caption box, and a red **New** burst if you posted it in the last two weeks.

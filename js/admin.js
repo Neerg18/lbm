@@ -2005,8 +2005,15 @@ function saveBannerSettings() {
    ═════════════════════════════════════════════ */
 
 let sliderPicks = [], sliderRowCount = 0;
+const SLIDER_HINTS = {
+    event: 'A tall banner like the ones for games and conventions: slanted art, moving tape and a big title, in colors taken from each picture.',
+    cinema: 'A cinema front: the title in lights, your art in a lit poster case, what\'s up next, and a ticket for a button.',
+    takeover: 'Both sides and a strip over Recent works show one piece together, like a film taking over a website. With one side, that side shows the art and the words.',
+    original: 'The plain look from before: one framed picture over its own blurred copy.'
+};
 function populateSliderForm() {
     const s = sliderSettings();
+    byId('sl-style').value = s.style;
     byId('sl-where').value = s.where; byId('sl-show').value = s.show;
     byId('sl-secs').value = s.secs; byId('sl-dir').value = s.dir;
     sliderPicks = s.picks.map(String);
@@ -2036,8 +2043,8 @@ function toggleSliderPick(el) {
 }
 function sliderFormSettings() {
     return {
-        where: byId('sl-where').value, show: byId('sl-show').value,
-        secs: clamp(parseInt(byId('sl-secs').value, 10) || 3, 2, 10), dir: byId('sl-dir').value,
+        style: byId('sl-style').value, where: byId('sl-where').value, show: byId('sl-show').value,
+        secs: clamp(parseInt(byId('sl-secs').value, 10) || 5, 2, 10), dir: byId('sl-dir').value,
         picks: sliderPicks.slice(),
         own: $$('#sl-own .sl-own-row').map(r => ({ img: $('.sl-own-img', r).value.trim(), link: $('.sl-own-link', r).value.trim() })).filter(o => o.img)
     };
@@ -2046,10 +2053,12 @@ function sliderFormSettings() {
 function syncSliderForm() {
     const s = sliderSettings(sliderFormSettings());
     byId('sl-secs-out').textContent = plural(s.secs, 'second');
+    byId('sl-style-hint').textContent = SLIDER_HINTS[s.style];
+    byId('sl-dir-field').hidden = s.style !== 'event' && s.style !== 'original';
     byId('sl-pick-field').hidden = s.show !== 'pick';
     byId('sl-own-field').hidden = s.show !== 'own';
     byId('sl-pick-count').textContent = '(' + sliderPicks.length + ' picked)';
-    fillRail(byId('sl-preview'), s.where === 'off' ? [] : sliderSlides(s, 'R'), s);
+    fillRail(byId('sl-preview'), s.where === 'off' ? [] : sliderSlides(s, 'L'), s);
 }
 
 let pickerTarget = null;
@@ -3626,9 +3635,18 @@ const ADMIN_HTML = `
 
     <fieldset class="group sl-admin">
         <legend>Side sliders</legend>
-        <p class="hint">Tall sliders beside Recent works that show one picture at a time and keep moving to the next. Laptops show only the right one, and phones show one sideways under the comics bar.</p>
+        <p class="hint">Tall sliders beside Recent works that show one piece at a time and keep moving to the next. Laptops show only the right one, and phones show one sideways under the comics bar.</p>
         <div class="sl-layout">
             <div class="sl-fields">
+                <label class="field"><span>Style</span>
+                    <select id="sl-style" aria-describedby="sl-style-hint">
+                        <option value="event">Event banner</option>
+                        <option value="cinema">Now showing (cinema)</option>
+                        <option value="takeover">Takeover</option>
+                        <option value="original">Original</option>
+                    </select>
+                </label>
+                <p class="hint" id="sl-style-hint"></p>
                 <div class="form-grid">
                     <label class="field"><span>Where they sit</span>
                         <select id="sl-where">
@@ -3648,8 +3666,8 @@ const ADMIN_HTML = `
                             <option value="own">My own images</option>
                         </select>
                     </label>
-                    <label class="field"><span>Change every <output id="sl-secs-out">3 seconds</output></span><input type="range" id="sl-secs" min="2" max="10" value="3"></label>
-                    <label class="field"><span>Slide direction</span>
+                    <label class="field"><span>Change every <output id="sl-secs-out">5 seconds</output></span><input type="range" id="sl-secs" min="2" max="10" value="5"></label>
+                    <label class="field" id="sl-dir-field"><span>Slide direction</span>
                         <select id="sl-dir">
                             <option value="up">Up</option>
                             <option value="down">Down</option>

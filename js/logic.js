@@ -1,6 +1,6 @@
 /*
  ╔══════════════════════════════════════════════════════════════════╗
- ║  NEERG 7.0.28 · logic.js                                         ║
+ ║  NEERG 7.0.29 · logic.js                                         ║
  ║  Built on the LBM bridge pattern by applesaucy.                  ║
  ║                                                                  ║
  ║  Parts only some visits need load when they're used (see lazy):  ║
@@ -21,7 +21,7 @@
 
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
-const NEERG_VERSION = '7.0.28';
+const NEERG_VERSION = '7.0.29';
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
@@ -1740,76 +1740,221 @@ function renderWip() {
         + '</div><div class="wip-meter"><span class="wip-n">' + pct + '<small>%</small></span>' + meter + (when ? '<span class="wip-sub">' + when + '</span>' : '') + '</div>';
 }
 
-/* Home A: the side sliders. Tall columns beside Recent works (a sideways band on phones) that show one picture
-   at a time and keep moving on their own: the pictures are stacked, and each step slides the next one in */
-const SLIDER_DEFAULTS = { where: 'both', show: 'random', picks: [], own: [], secs: 3, dir: 'up' };
-function sliderSettings(s) { return Object.assign({}, SLIDER_DEFAULTS, s || currentConfig.homeSliders || {}); }
-// One shuffle per side per visit, so the sides differ and a re-render keeps the same order
-const sliderOrder = {};
+/* Home: the side sliders. Tall columns beside Recent works (a sideways band on phones) that show one piece at a
+   time and keep moving on their own. Admin picks the style:
+     event     a tall event banner in the picture's own colors
+     cinema    a cinema front: marquee, poster case, what's next and a ticket
+     takeover  both sides and a strip over Recent works show one piece together
+     original  the plain picture over its own blurred copy
+   (Class names here steer clear of "ad", "banner" and "sponsor": ad blockers hide those) */
+const SLIDER_DEFAULTS = { style: 'event', where: 'both', show: 'random', picks: [], own: [], secs: 5, dir: 'up' };
+function sliderSettings(s) {
+    const saved = s || currentConfig.homeSliders || {}, out = Object.assign({}, SLIDER_DEFAULTS, saved);
+    if (!SLIDE_LOOKS[out.style]) out.style = SLIDER_DEFAULTS.style;
+    // Saved before there were styles: the 3 seconds it started with are too short to read these
+    if (!saved.style && Number(saved.secs) === 3) out.secs = SLIDER_DEFAULTS.secs;
+    return out;
+}
+// One shuffle per visit, so a re-render keeps the same order. The right side starts half way through, so both sides never show the same piece at once
+let sliderOrder = [];
 function sliderSlides(s, side) {
     const art = shownPosts().filter(p => firstImage(p) && !(currentConfig.blurNsfw && isNsfw(p))).sort((a, b) => b.id - a.id);
-    const nos = postNumbers();
-    const postSlide = p => ({ img: firstImage(p), href: '#/post/' + p.id, post: p.id, kicker: 'No.' + nos.get(p.id) + (stampTag(p) ? ' · ' + stampTag(p) : ''), title: postTitle(p), alt: p.alt, cta: 'View' });
+    const nos = postNumbers(), likes = p => currentConfig.reactionsEnabled ? getInteractions(p.id).likes || 0 : 0;
+    const top = art.reduce((m, p) => likes(p) > (m ? likes(m) : 0) ? p : m, null);
+    const isNew = id => Number(id) > Date.now() - FEATURE_NEW_DAYS * 864e5;
+    // say, kind and facts are the extra words the promo styles use; the original style shows kicker, title and cta
+    const postSlide = p => ({ img: firstImage(p), href: '#/post/' + p.id, post: p.id, kicker: 'No.' + nos.get(p.id) + (stampTag(p) ? ' · ' + stampTag(p) : ''), title: postTitle(p), alt: p.alt, cta: 'View',
+        say: isNew(p.id) ? 'New art' : p === top ? 'Most liked' : 'Now showing', kind: stampTag(p) || 'Artwork', facts: [likes(p) ? plural(likes(p), 'like') : '', formatDate(p)], go: 'See it' });
     const comics = comicsCache.filter(c => comicCover(c)).sort((a, b) => b.id - a.id)
-        .map(c => ({ img: comicCover(c), href: '#/comics/' + c.id, kicker: 'Comic · ' + plural((c.pages || []).length, 'page'), title: c.title || 'Untitled', cta: 'Read' }));
-    if (!sliderOrder[side] || sliderOrder[side].length !== art.length) {
+        .map(c => { const pages = plural((c.pages || []).length, 'page'); return { img: comicCover(c), href: '#/comics/' + c.id, kicker: 'Comic · ' + pages, title: c.title || 'Untitled', cta: 'Read',
+            say: isNew(c.id) ? 'New comic' : 'Free to read', kind: 'Comic', facts: [pages, formatDate(c)], go: 'Read it' }; });
+    const rotate = list => side === 'R' ? list.slice(Math.floor(list.length / 2)).concat(list.slice(0, Math.floor(list.length / 2))) : list;
+    if (sliderOrder.length !== art.length) {
         const order = art.map((p, i) => i);
         for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-        sliderOrder[side] = order;
+        sliderOrder = order;
     }
-    const mixed = sliderOrder[side].map(i => art[i]).slice(0, 10);
-    const rotate = list => side === 'R' ? list.slice(Math.floor(list.length / 2)).concat(list.slice(0, Math.floor(list.length / 2))) : list;
+    const mixed = rotate(sliderOrder).map(i => art[i]).slice(0, 10);
     switch (s.show) {
         case 'newest': return rotate(art.slice(0, 10).map(postSlide));
         case 'pick': return rotate(s.picks.map(id => art.find(p => String(p.id) === String(id))).filter(Boolean).map(postSlide));
         case 'comics': return rotate(comics);
-        case 'own': return rotate(s.own.filter(o => safeUrl(o.img)).map(o => ({ img: safeUrl(o.img), href: safeUrl(o.link), external: true, kicker: '', title: '', cta: o.link ? 'Open' : '' })));
+        case 'own': return rotate(s.own.filter(o => safeUrl(o.img)).map(o => ({ img: safeUrl(o.img), href: safeUrl(o.link), external: true, kicker: '', title: '', cta: o.link ? 'Open' : '', say: 'Now showing', kind: '', facts: [], go: 'Open', bare: true })));
         case 'mix': {
-            const a = mixed.map(postSlide), list = [];
-            const ad = a[2] ? Object.assign({}, a[2], { href: '#/commissions', post: null, promo: true, kicker: 'Commissions', title: (currentConfig.commissionStatus || '').trim() || 'Commissions', cta: 'See tiers' }) : null;
+            const a = mixed.map(postSlide), list = [], cp = commPage(), status = (currentConfig.commissionStatus || '').trim(), tiers = (cp.tiers || []).length;
+            const ad = a[2] ? Object.assign({}, a[2], { href: '#/commissions', post: null, promo: true, kicker: 'Commissions', title: status || 'Commissions', cta: 'See tiers',
+                name: String(cp.title || '').trim() || 'Commissions', say: status || (cp.open === false ? 'Closed for now' : 'Open now'), kind: 'Drawn for you', facts: [tiers ? plural(tiers, 'tier') : ''], go: 'See tiers' }) : null;
             [a[0], comics[0], a[1], ad, a[3], comics[1], a[4]].forEach(x => { if (x) list.push(x); });
-            return list;
+            return rotate(list);
         }
         default: return mixed.map(postSlide);
     }
 }
-function slideHTML(sl, on) {
-    const attrs = sl.href ? 'href="' + esc(sl.href) + '"' + (sl.post ? ' data-action="open-post" data-id="' + sl.post + '"' : '') + (sl.external ? ' target="_blank" rel="noopener"' : '') : '';
-    const text = sl.title || sl.kicker ? '<span class="ha-slide-text">' + (sl.kicker ? '<span class="ha-kicker">' + esc(sl.kicker) + '</span>' : '') + (sl.title ? '<b>' + esc(sl.title) + '</b>' : '') + (sl.cta ? '<span class="ha-cta">' + sl.cta + ' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>' : '') + '</span>' : '';
-    return '<' + (sl.href ? 'a' : 'span') + ' class="ha-slide' + (on ? ' is-on' : '') + (sl.promo ? ' is-promo' : '') + '" ' + attrs + '><img class="ha-slide-bg" src="' + esc(thumbOf(sl.img)) + '" alt="" loading="lazy" decoding="async">'
-        + '<span class="ha-slide-body"><img class="ha-slide-art" src="' + esc(thumbOf(sl.img)) + '" alt="' + esc(sl.alt || sl.title || '') + '" loading="lazy" decoding="async">' + text + '</span></' + (sl.href ? 'a' : 'span') + '>';
+
+function slideLink(sl) { return sl.href ? ' href="' + esc(sl.href) + '"' + (sl.post ? ' data-action="open-post" data-id="' + sl.post + '"' : '') + (sl.external ? ' target="_blank" rel="noopener"' : '') : ''; }
+// Each style's markup for one slide: sl is the slide, w its words (made safe), n its place in list
+const SLIDE_LOOKS = {
+    original(sl, w, n) {
+        const text = sl.title || sl.kicker ? '<span class="ha-slide-text">' + (sl.kicker ? '<span class="ha-kicker">' + esc(sl.kicker) + '</span>' : '') + (sl.title ? '<b>' + esc(sl.title) + '</b>' : '') + (sl.cta ? '<span class="ha-cta">' + sl.cta + ' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>' : '') + '</span>' : '';
+        return '<' + w.tag + ' class="ha-slide' + (n ? '' : ' is-on') + (sl.promo ? ' is-promo' : '') + '"' + slideLink(sl) + '><img class="ha-slide-bg" src="' + w.img + '" alt="" loading="lazy" decoding="async">'
+            + '<span class="ha-slide-body"><img class="ha-slide-art" src="' + w.img + '" alt="' + esc(sl.alt || sl.title || '') + '" loading="lazy" decoding="async">' + text + '</span></' + w.tag + '>';
+    },
+    event(sl, w, n) {
+        // Enough repeats that half the tape is always wider than the column, so it loops without a gap
+        const tape = (cls, words) => { const one = words.join(' / ') + ' / ', half = one.repeat(Math.ceil(110 / one.length)); return '<span class="ev-tape' + cls + '" style="--t:' + Math.round(half.length / 7) + 's" aria-hidden="true"><span>' + esc(half + half) + '</span></span>'; };
+        const name = sl.name || sl.title;
+        return '<' + w.tag + ' class="rl ev' + (n ? '' : ' is-on') + (sl.bare ? ' is-bare' : '') + '"' + w.tint + w.label + slideLink(sl) + '>'
+            + (sl.bare ? '' : '<span class="ev-back" aria-hidden="true">' + (w.name + ' ').repeat(Math.max(2, Math.ceil(40 / name.length))) + '</span><span class="ev-top"><b>' + esc(siteName()) + '</b><span>' + w.kind + '</span></span>')
+            + '<span class="ev-pic"><span class="ev-slab"></span>' + w.art + '</span>'
+            + (sl.bare ? '' : tape(' is-low', [name, sl.facts[0] || sl.kind]) + tape('', [sl.say]))
+            + '<span class="ev-text">' + (sl.bare ? '' : '<b class="ev-title rl-fit">' + w.name + '</b>' + (w.facts ? '<span class="ev-fact">' + w.facts + '</span>' : '')) + (sl.href ? '<span class="ev-go">' + w.go + '</span>' : '') + '</span></' + w.tag + '>';
+    },
+    cinema(sl, w, n, list) {
+        const next = [1, 2].slice(0, list.length - 1).map(k => (n + k) % list.length);
+        return '<div class="rl ci' + (n ? '' : ' is-on') + '"><div class="ci-sign"><i class="ci-bulbs" aria-hidden="true"></i><i class="ci-bulbs is-side" aria-hidden="true"></i><div class="ci-board"><span class="ci-say rl-fit">' + w.say + '</span><b class="ci-title rl-fit">' + w.name + '</b></div></div>'
+            + '<' + w.tag + ' class="ci-case"' + (sl.href ? ' tabindex="-1" aria-hidden="true"' : '') + slideLink(sl) + '>' + w.art + '</' + w.tag + '>'
+            + (sl.bare ? '' : '<p class="ci-cred">' + [w.kind].concat(w.first || []).join(', ') + (w.date ? '<br>' + w.date : '') + '</p>')
+            + (next.length ? '<div class="ci-next"><p>Next up</p>' + next.map(k => '<button type="button" data-action="slide-pick" data-n="' + k + '" aria-label="Show ' + esc(list[k].name || list[k].title || 'the next one') + '"><img src="' + esc(thumbOf(list[k].img)) + '" alt="" loading="lazy" decoding="async"></button>').join('') + '</div>' : '')
+            + (sl.href ? '<a class="ci-ticket"' + w.label + slideLink(sl) + '><b>' + w.go + '</b><span aria-hidden="true">' + esc(siteName()) + '</span></a>' : '') + '</div>';
+    },
+    takeover(sl, w, n, list, strip) {
+        const open = '<' + w.tag + ' class="rl tk' + (strip ? ' is-strip' : '') + (n ? '' : ' is-on') + '"' + w.tint + w.label + (strip ? ' tabindex="-1"' : '') + slideLink(sl) + '>', close = '</' + w.tag + '>';
+        const more = [w.kind].concat(w.first || []).filter(Boolean).join(', ');
+        if (strip) return open + '<b class="tk-line rl-fit">' + w.name + '</b><span class="tk-side">' + w.say + (more ? '<br>' + more : '') + '</span>' + close;
+        return open + w.art + '<span class="tk-tall" aria-hidden="true"><b class="rl-fit">' + w.name + '</b></span>'
+            + '<span class="tk-end"><b class="tk-name rl-fit">' + w.name + '</b><b class="tk-say rl-fit">' + w.say + '</b>' + (more || w.date ? '<span class="tk-more">' + [more, w.date].filter(Boolean).join('<br>') + '</span>' : '') + (sl.href ? '<span class="tk-go">' + w.go + '</span>' : '') + '</span>' + close;
+    }
+};
+// Fonts beyond the site's own, fetched only when a style that uses them is on the page
+const SLIDER_FONTS = { event: 'Barlow+Condensed:wght@600;700', cinema: 'Barlow+Condensed:wght@600;700&family=League+Gothic', takeover: 'Archivo:wdth,wght@62..125,500..900' };
+function loadSliderFont(style) {
+    if (!SLIDER_FONTS[style] || byId('slider-font-' + style)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet'; link.id = 'slider-font-' + style;
+    link.href = 'https://fonts.googleapis.com/css2?family=' + SLIDER_FONTS[style] + '&display=swap';
+    document.head.appendChild(link);
 }
-function fillRail(rail, slides, s) {
+function slideHTML(sl, n, list, style, strip) {
+    const img = thumbOf(sl.img), name = sl.name || sl.title || siteName(), facts = (sl.facts || []).filter(Boolean).map(esc), t = slideTints.get(img);
+    return SLIDE_LOOKS[style](sl, {
+        tag: sl.href ? 'a' : 'span', img: esc(img), art: '<img class="rl-art" src="' + esc(img) + '" alt="" loading="lazy" decoding="async">',
+        name: esc(name), say: esc(sl.say), kind: esc(sl.kind), go: esc(sl.go), first: facts.length > 1 || sl.promo ? facts[0] : '', date: sl.promo ? '' : facts[facts.length - 1] || '', facts: facts.join(', '),
+        label: ' aria-label="' + [esc(name), esc(sl.kind)].concat(facts, sl.href ? esc(sl.go) : []).filter(Boolean).join(', ') + '"',
+        tint: ' data-pic="' + esc(img) + '"' + (t ? ' style="' + tintCSS(t) + '"' : '')
+    }, n, list, strip);
+}
+// Sliders with the same `set` change together, as one
+function fillRail(rail, slides, s, set) {
     if (!rail) return;
     rail.hidden = !slides.length;
     if (!slides.length) { rail.innerHTML = ''; return; }
-    rail.innerHTML = '<div class="ha-win"><div class="ha-track" data-secs="' + s.secs + '" data-dir="' + s.dir + '">' + slides.map((sl, i) => slideHTML(sl, !i)).join('') + '</div></div>';
+    loadSliderFont(s.style);
+    rail.innerHTML = '<div class="ha-win' + (s.style === 'original' ? '' : ' rl-win') + '"><div class="ha-track" data-style="' + s.style + '" data-secs="' + s.secs + '" data-dir="' + s.dir + '"' + (set ? ' data-set="' + set + '"' : '') + '>'
+        + slides.map((sl, i) => slideHTML(sl, i, slides, s.style, rail.id === 'rail-top')).join('') + '</div></div>';
     rail.firstChild.firstChild.at = Date.now();
+    fitSlide($('.is-on', rail));
 }
 function renderSliders() {
     const s = sliderSettings(), mid = byId('ha-mid'); if (!mid) return;
+    const off = s.where === 'off', all = s.style === 'takeover', set = all ? 'home' : '';
     mid.dataset.rails = s.where;
-    const off = s.where === 'off';
-    const left = off ? [] : sliderSlides(s, 'L'), right = off ? [] : sliderSlides(s, 'R');
-    fillRail(byId('rail-l'), left, s);
-    fillRail(byId('rail-r'), right, s);
-    fillRail(byId('rail-band'), right, s);
+    mid.dataset.style = s.style;
+    const left = off ? [] : sliderSlides(s, 'L'), right = off || all || s.where !== 'both' ? left : sliderSlides(s, 'R');
+    fillRail(byId('rail-l'), left, s, set);
+    fillRail(byId('rail-r'), right, s, set);
+    fillRail(byId('rail-top'), all ? left : [], s, set);
+    fillRail(byId('rail-band'), left, s, set);
 }
-// One clock moves every slider on screen; a slider in a hidden view or box has no layout and is skipped
-function stepSliders() {
-    if (document.hidden || reduceMotion()) return;
-    const now = Date.now();
-    $$('.ha-track').forEach(t => {
-        const list = t.children;
-        if (list.length < 2 || !t.offsetParent || now - (t.at || 0) < Number(t.dataset.secs) * 1000) return;
-        t.at = now;
-        const cur = $('.is-on', t) || list[0], next = cur.nextElementSibling || list[0];
+
+/* The promo styles take their colors from the picture itself: the strongest color fills the background, and the
+   strongest one that's clearly different goes on the tape, slab and button. Skin tones count for less, or every
+   character would make a beige ad. A black and white picture, or one from another website, gets the site's accent */
+const slideTints = new Map();
+const tintCSS = t => '--a:' + t.a + ';--ink:' + textOn(t.a) + ';--b:' + t.b + ';--on:' + textOn(t.b);
+function pictureTint(img) {
+    const W = 24, H = 36, bins = Array.from({ length: 24 }, () => [0, 0, 0, 0]);
+    const hex = (r, g, b) => '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    let px;
+    try {
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, W, H);
+        px = x.getImageData(0, 0, W, H).data;
+    } catch (e) { return null; }
+    for (let i = 0; i < px.length; i += 4) {
+        const r = px[i], g = px[i + 1], b = px[i + 2], hi = Math.max(r, g, b), d = hi - Math.min(r, g, b), l = (hi * 2 - d) / 510;
+        if (px[i + 3] < 200 || d < 40) continue;
+        const hue = (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+        const skin = hue > 8 && hue < 45 && l > .4 && d / 255 / (1 - Math.abs(2 * l - 1) || 1) < .75;
+        const w = d / 255 * (skin ? .3 : 1), bin = bins[Math.floor(hue / 15) % 24];
+        bin[0] += w; bin[1] += r * w; bin[2] += g * w; bin[3] += b * w;
+    }
+    // Neighboring hues count as one color
+    const found = bins.map((b, i) => { const m = [bins[(i + 23) % 24], b, bins[(i + 1) % 24]], w = m.reduce((n, q) => n + q[0], 0); return { i, own: b[0], w, hex: w ? hex(...[1, 2, 3].map(k => m.reduce((n, q) => n + q[k], 0) / w)) : '' }; }).filter(f => f.own).sort((a, b) => b.w - a.w);
+    if (!found.length || found[0].w < W * H * .012) return null;
+    const a = found[0], { r, g, b } = hexToRgb(a.hex), light = luminance(a.hex) > .18;
+    const other = found.find(f => Math.min(Math.abs(f.i - a.i), 24 - Math.abs(f.i - a.i)) >= 3 && f.w > a.w * .018 && contrastRatio(f.hex, a.hex) >= 1.7);
+    return { a: a.hex, b: other ? other.hex : light ? hex(r * .16, g * .16, b * .16) : hex(r + (255 - r) * .62, g + (255 - g) * .62, b + (255 - b) * .62) };
+}
+function tintSlides(img) {
+    const own = img.closest('[data-pic]'); if (!own) return;
+    const pic = own.dataset.pic;
+    if (!slideTints.has(pic)) slideTints.set(pic, pictureTint(img));
+    const t = slideTints.get(pic);
+    if (t) $$('.rl[data-pic]').forEach(el => { if (el.dataset.pic === pic) el.style.cssText = tintCSS(t); });
+}
+
+// Big words start at their style's largest size and come down until the longest word fits and they take no more lines than --lines
+function fitSlide(slide) {
+    if (!slide || !slide.classList.contains('rl') || !slide.offsetWidth) return;
+    const size = slide.offsetWidth + 'x' + slide.offsetHeight;
+    if (slide.fitAt === size) return;
+    slide.fitAt = size;
+    $$('.rl-fit', slide).forEach(el => {
+        el.style.fontSize = el.style.overflowWrap = '';
+        if (!el.offsetWidth) return;
+        const cs = getComputedStyle(el), lines = Number(cs.getPropertyValue('--lines')) || 2, tall = cs.writingMode !== 'horizontal-tb';
+        let px = parseFloat(cs.fontSize);
+        const line = parseFloat(cs.lineHeight) / px;
+        const over = () => (tall ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1) || Math.round((tall ? el.offsetWidth : el.offsetHeight) / (px * line)) > lines;
+        while (px > 13 && over()) { px *= .94; el.style.fontSize = px.toFixed(1) + 'px'; }
+        if (over()) el.style.overflowWrap = 'anywhere';
+    });
+}
+function showSlide(t, n) {
+    const cur = $('.is-on', t), next = t.children[n];
+    t.at = Date.now();
+    if (!next || next === cur) return;
+    if (t.dataset.style === 'original') {
         // The next picture jumps to the side it comes in from, then both slide at once
         next.classList.add('is-next');
         void next.offsetWidth;
         next.classList.remove('is-next');
         next.classList.add('is-on');
         cur.classList.remove('is-on');
+        return;
+    }
+    // The next one covers the last, which stays under it until the one after
+    Array.from(t.children).forEach(el => el.classList.remove('is-was', 'is-on', 'is-go'));
+    cur.classList.add('is-was');
+    next.classList.add('is-on');
+    fitSlide(next);
+    next.classList.add('is-go');
+}
+// One clock moves every slider on screen; one in a hidden view or box has no layout and is skipped
+const canHover = window.matchMedia('(hover: hover)');
+function stepSliders() {
+    const sets = new Map(), still = document.hidden || reduceMotion();
+    $$('.ha-track').forEach(t => { const key = t.dataset.set || t; sets.set(key, (sets.get(key) || []).concat(t)); });
+    sets.forEach(set => {
+        const seen = set.filter(t => t.offsetParent), t = seen[0]; if (!t) return;
+        seen.forEach(x => fitSlide($('.is-on', x)));
+        if (still || t.children.length < 2) return;
+        // The promo styles have things to read and press, so they wait while the mouse or keyboard is on them
+        if (t.dataset.style !== 'original' && seen.some(x => (canHover.matches && x.matches(':hover')) || x.querySelector(':focus-visible'))) { set.forEach(x => { x.at = Date.now(); }); return; }
+        if (Date.now() - (t.at || 0) < Number(t.dataset.secs) * 1000) return;
+        const n = (Array.from(t.children).indexOf($('.is-on', t)) + 1) % t.children.length;
+        set.forEach(x => showSlide(x, n));
     });
 }
 
@@ -3825,6 +3970,7 @@ const actions = {
     'clear-filters': () => { ui.feed.tag = 'all'; ui.feed.q = ''; byId('feed-search').value = ''; renderTagChips(); renderFeed(); },
     'feed-more': () => { const keep = $$('#feed-grid .tile').length; ui.feed.limit += FEED_STEP; renderFeed(keep); },
     'featured-pick': el => featuredGo(Number(el.dataset.index)),
+    'slide-pick': el => showSlide(el.closest('.ha-track'), Number(el.dataset.n)),
 
     'open-board': el => { ui.gallery.board = el.dataset.key; ui.gallery.limit = BOARD_STEP; renderGallery(); updateTitle(); window.scrollTo(0, 0); },
     'close-board': () => { ui.gallery.board = null; renderGallery(); updateTitle(); },
@@ -3957,13 +4103,15 @@ function bindEvents() {
     setInterval(countdownTick, 1000);
 
     // Images fade in once loaded
-    document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.remove('is-loading'); }, true);
+    document.addEventListener('load', e => { if (e.target.tagName === 'IMG') { e.target.classList.remove('is-loading'); if (e.target.classList.contains('rl-art')) tintSlides(e.target); } }, true);
+    // Once a slider's own font is here, its big words are measured again
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { $$('.rl').forEach(el => { el.fitAt = ''; }); $$('.rl.is-on').forEach(fitSlide); });
     document.addEventListener('error', e => {
         if (e.target.tagName !== 'IMG') return;
         const full = fullOf(e.target.getAttribute('src'));
         if (full) { e.target.src = full; return; }
         e.target.classList.remove('is-loading');
-        if (e.target.closest('.tile-media, .fc-pan, .ha-slide, .ha-next, .hero-panel, .zg-pola-img, .zg-sticker, .zc-cover, .cm-art, .page-thumb, .m-thumb')) e.target.classList.add('is-broken');
+        if (e.target.closest('.tile-media, .fc-pan, .ha-slide, .rl, .ha-next, .hero-panel, .zg-pola-img, .zg-sticker, .zc-cover, .cm-art, .page-thumb, .m-thumb')) e.target.classList.add('is-broken');
     }, true);
 
     // Hover to play video previews
