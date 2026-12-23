@@ -5,7 +5,7 @@
 
 Every update has its own version number (7.0.1, 7.0.2 and so on). See what changed in each one in the [changelog](CHANGELOG.md), with links to each version's code on GitHub.
 
-Looking for the old version? [NEERG 5.0](https://github.com/Neerg18/lbm/tree/219467fa6bcdc0d06dc786a3bc935ef99e58cf8f) is still in this repository's history.
+Prefer an older version? [Older versions](older-versions/README.md) has a ready-to-upload file for each one, and shows how to switch without losing your posts.
 
 ---
 
@@ -78,6 +78,8 @@ NEERG 7 stores your content in the same format as 6.0, so your posts, comics, li
 - **Every file:** replace `index.html` and the `css`, `js` and `fonts` folders. Coming from before 7.0.21, upload the new folders first, then `index.html`, then delete the old code files from your main folder: `style.css`, `logic.js`, `admin.js`, `marked.min.js`, `about.js`, `about.css`, `comm.js`, `comm.css` and `vfx.min.js` (and `sky.js` and `sky.css` if you have them). Your data files (`system.js`, `posts.js`, `comics.js`, `interactions.js`) stay where they are.
 
 > Tip: hit **Back up** in the dashboard before upgrading, just in case.
+
+Don't like the new version? You can [go back to an older one](older-versions/README.md).
 
 ---
 
