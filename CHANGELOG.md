@@ -17,6 +17,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 - **Same settings:** **Admin → Site info → Featured posts on Home** works as before (newest work, most liked, pinned posts only, or hidden), and pieces you blur as NSFW are still left out.
 - **Checked:** every other page was compared with 7.0.27 element by element, on a computer and a phone, and nothing else changed.
 - **Updating by hand:** upload `css/style.css` and `js/logic.js`, then `index.html`. Installing a new `index.html` resets your link preview, and the next time you open Admin it puts it back by itself.
+- **Hotfix (Dec 23): Sync everything only sends what changed.** Admin could say "3 of 4 files didn't sync" when your site was already up to date, because it sent all four files every time and counted any the upload helper turned down as a failure. Now a file whose copy on your site already matches isn't sent again, one that fails gets a second try after a few seconds, and if it still fails, the message names the file and says why. It also no longer undoes likes and comments visitors add while you have Admin open. Only `js/admin.js` changed.
 
 ## 7.0.27 · 2026-11-21
 **A "Working on" card and comic countdowns** · [#38](https://github.com/Neerg18/lbm/pull/38) · [code](https://github.com/Neerg18/lbm/tree/b7bb626)
