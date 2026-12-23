@@ -9,6 +9,14 @@ sha=$(git rev-parse "${1:-HEAD}")
 cdn="https://cdn.jsdelivr.net/gh/Neerg18/lbm@$sha/"
 ver=$(git show "$sha:js/logic.js" | sed -n "s/^const NEERG_VERSION = '\(.*\)';$/\1/p")
 
+# A new version is replacing this one, so keep its last copy for people who prefer it
+old=$(sed -n 's/.*One-file NEERG \([0-9.]*[0-9]\): .*/\1/p' one-file/index.html)
+if [ -n "$old" ] && [ "$old" != "$ver" ]; then
+    mkdir -p "older-versions/$old"
+    cp one-file/index.html "older-versions/$old/index.html"
+    echo "older-versions/$old/index.html: kept. Update the list in older-versions/README.md"
+fi
+
 git show "$sha:index.html" | sed \
     -e "s#<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">#<link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\">\n    &#" \
     -e "s#<!-- The ?v= tag .*-->#<!-- One-file NEERG $ver: the code loads from github.com/Neerg18/lbm through jsDelivr. To update, upload the newest one-file/index.html over this file. -->#" \

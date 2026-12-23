@@ -5,6 +5,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 - **Where the number lives:** `NEERG_VERSION` in `logic.js`. The site's footer shows it, and the `?v=` tags in `index.html` and the header at the top of each file carry the same number.
 - **On GitHub:** each version below links to its pull request and to its code, so you can always open the site's files exactly as they were in that version.
 - **One-file copy:** after committing a release, run `sh one-file/make.sh` and commit `one-file/index.html`, so one-file sites can get the new version.
+- **Older versions:** [older-versions](older-versions/README.md) keeps a ready-to-upload copy of each one. `make.sh` saves the outgoing version there, so add its row to that list and commit it too.
 
 ---
 
