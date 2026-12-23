@@ -103,9 +103,8 @@ your-neocities-site/
 │   ├── comm.js         ← the new Commissions designs (loads only when one is picked)
 │   └── vfx.min.js      ← WebGL picture effects for the About covers
 ├── fonts/              ← the site's icons (a trimmed Font Awesome)
-├── system.js           ← auto-generated on first setup
-├── posts.js            ← auto-generated when you post
-├── comics.js           ← auto-generated when you add a comic
+├── system.js           ← your posts, comics and settings, auto-generated on first setup
+├── posts.js, comics.js ← only on sites from before December 2026: read until your first save, which moves them into system.js
 ├── interactions.js     ← auto-generated on first like/comment
 ├── feed.xml            ← your RSS feed, written by Admin when you save a post
 └── img/                ← uploaded images stored here (plus link-preview.jpg, favicon.png and apple-touch-icon.png)

@@ -5,12 +5,11 @@
  ║                                                                  ║
  ║  Parts only some visits need load when they're used (see lazy):  ║
  ║  admin.js, about.js, comm.js, aotd.js and their styles.          ║
- ║  Your content lives in four files on Neocities:                  ║
- ║    system.js        settings, admin hash, secure token           ║
- ║    posts.js         every post                                   ║
- ║    comics.js        every comic                                  ║
+ ║  Your content lives in two files on Neocities:                   ║
+ ║    system.js        posts, comics, settings, admin hash, token   ║
  ║    interactions.js  likes, dislikes, comments                    ║
- ║  The formats are the same as NEERG v6, so nothing needs moving.  ║
+ ║  Sites from before December 2026 also have posts.js, comics.js:  ║
+ ║  read until the first save, which moves them into system.js.     ║
  ╚══════════════════════════════════════════════════════════════════╝
 */
 'use strict';
@@ -22,6 +21,7 @@
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
 const NEERG_VERSION = '7.0.29';
+const NEERG_BUILD = NEERG_VERSION + 'b'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
@@ -138,7 +138,7 @@ let sessionPassword = null;
 let isAdminLoggedIn = false;
 let hasRemoteSystem = false;
 let dataReady = false;
-let legacyPostsInSystem = false, legacyComicsInSystem = false;
+let savedAt = 0; // when the system.js this page knows was saved
 
 let currentConfig = {
     siteName: 'NEERG', metaTitle: 'NEERG // Art Blog', metaDescription: 'Digital art archive by NEERG',
@@ -231,7 +231,7 @@ function lazyFile(name) {
     return lazyFiles[name] || (lazyFiles[name] = new Promise(resolve => {
         const css = /\.css$/.test(name), el = document.createElement(css ? 'link' : 'script');
         if (css) el.rel = 'stylesheet';
-        el[css ? 'href' : 'src'] = CODE_BASE + (css ? '../css/' : '') + name + '?v=' + NEERG_VERSION;
+        el[css ? 'href' : 'src'] = CODE_BASE + (css ? '../css/' : '') + name + '?v=' + NEERG_BUILD;
         el.onload = () => resolve(true);
         el.onerror = () => { el.remove(); delete lazyFiles[name]; resolve(false); };
         document.head.appendChild(el);
@@ -1167,6 +1167,7 @@ function parseSystemData() {
         if (local && local.adminHash) sys = local;
     }
     if (sys) {
+        savedAt = Number(sys.savedAt) || 0;
         globalAdminHash = sys.adminHash || null;
         globalSalt = sys.salt || null;
         globalAuthToken = sys.authToken || null;
@@ -1174,15 +1175,16 @@ function parseSystemData() {
         mergeConfig(sys.siteConfig);
     }
 
-    const posts = decodeGlobal('AZUMINT_POSTS');
-    if (Array.isArray(posts)) postsCache = posts;
-    else if (sys && Array.isArray(sys.posts) && sys.posts.length) { postsCache = sys.posts; legacyPostsInSystem = true; }
-    else if (IS_LOCAL_FILE) postsCache = readJSON(KEYS.posts, []) || [];
-
-    const comics = decodeGlobal('AZUMINT_COMICS');
-    if (Array.isArray(comics)) comicsCache = comics;
-    else if (sys && Array.isArray(sys.comics) && sys.comics.length) { comicsCache = sys.comics; legacyComicsInSystem = true; }
-    else if (IS_LOCAL_FILE) comicsCache = readJSON(KEYS.comics, []) || [];
+    // Posts and comics are in system.js. A site that hasn't saved since they moved there still has them in posts.js and comics.js
+    const list = (key, name, file, local) => {
+        if (sys && Array.isArray(sys[key])) return sys[key];
+        const own = decodeGlobal(name);
+        if (Array.isArray(own)) return own;
+        if (own !== undefined) loadFailed.add(file); // it's there but can't be read, so nothing may be saved over it
+        return IS_LOCAL_FILE ? readJSON(local, []) || [] : [];
+    };
+    postsCache = list('posts', 'AZUMINT_POSTS', 'posts.js', KEYS.posts);
+    comicsCache = list('comics', 'AZUMINT_COMICS', 'comics.js', KEYS.comics);
 
     const inter = decodeGlobal('AZUMINT_INTERACTIONS');
     interactionsRemote = (inter && typeof inter === 'object') ? inter : (IS_LOCAL_FILE ? (readJSON(KEYS.interactions, {}) || {}) : {});
@@ -3461,9 +3463,20 @@ function sanitizeBeforeSave() {
     return stripped;
 }
 
+/* system.js holds the settings, posts and comics, as in the original LBM. Posts and comics had files of their own
+   until December 2026, when the upload helper stopped taking any names but the original's. */
 function systemPayload(token) {
-    return { adminHash: globalAdminHash, salt: globalSalt, siteConfig: currentConfig, authToken: token || globalAuthToken, apiKey: null };
+    return { adminHash: globalAdminHash, salt: globalSalt, siteConfig: currentConfig, authToken: token || globalAuthToken, apiKey: null, posts: postsCache, comics: comicsCache, savedAt };
 }
+// Saving sends all of it at once, so a page opened before a save made somewhere else must not write over that save
+async function savedElsewhere() {
+    try {
+        const res = await fetch('system.js?v=' + Date.now(), { cache: 'no-store' });
+        const m = res.ok && (await res.text()).match(/AZUMINT_SYSTEM\s*=\s*["']([^"']*)["']/);
+        return !!m && (Number(JSON.parse(base64ToUnicode(m[1])).savedAt) || 0) > savedAt;
+    } catch (e) { return false; }
+}
+const SAVED_ELSEWHERE_MSG = 'Your site was changed in another tab or on another device after this page opened. Refresh the page, then make this change again.';
 
 /* Returns a promise with { success, message } */
 async function uploadToBridge(target, opts = {}) {
@@ -3473,12 +3486,13 @@ async function uploadToBridge(target, opts = {}) {
         if (!opts.quiet) showToast('Your site isn\'t connected to Neocities yet. Reconnect it to sync.', 'error');
         return { success: false, message: 'no token' };
     }
-    if (loadFailed.has(target + '.js')) {
+    if (target === 'posts' || target === 'comics') target = 'system';
+    if ((target === 'system' ? ['system.js', 'posts.js', 'comics.js'] : [target + '.js']).some(f => loadFailed.has(f))) {
         if (!opts.quiet) showToast(LOAD_FAILED_MSG, 'error');
         return { success: false, message: 'load failed' };
     }
     let passwordCheck = null;
-    if (['system', 'posts', 'comics', 'media_only', 'page', 'feed'].includes(target)) {
+    if (['system', 'media_only', 'page', 'feed'].includes(target)) {
         if (!sessionPassword) {
             if (!opts.quiet) showToast('Your admin session ended. Log in again to save.', 'error');
             return { success: false, message: 'no session' };
@@ -3486,17 +3500,15 @@ async function uploadToBridge(target, opts = {}) {
         passwordCheck = sessionPassword;
     }
     let fileContent = '', filename = '', mediaName = null;
-    if (['system', 'posts', 'comics'].includes(target)) attachPreviews();
     if (target === 'system') {
+        if (await savedElsewhere()) {
+            if (!opts.quiet) showToast(SAVED_ELSEWHERE_MSG, 'error');
+            return { success: false, message: 'saved elsewhere' };
+        }
+        attachPreviews(); sanitizeBeforeSave();
+        savedAt = Math.max(Date.now(), savedAt + 1); // set before sending, so a second save right behind this one knows it's ours
         fileContent = 'window.AZUMINT_SYSTEM = "' + unicodeToBase64(JSON.stringify(systemPayload(token))) + '";';
         filename = 'system.js';
-    } else if (target === 'posts') {
-        sanitizeBeforeSave();
-        fileContent = 'window.AZUMINT_POSTS = "' + unicodeToBase64(JSON.stringify(postsCache)) + '";';
-        filename = 'posts.js';
-    } else if (target === 'comics') {
-        fileContent = 'window.AZUMINT_COMICS = "' + unicodeToBase64(JSON.stringify(comicsCache)) + '";';
-        filename = 'comics.js';
     } else if (target === 'interactions') {
         fileContent = 'window.AZUMINT_INTERACTIONS = "' + unicodeToBase64(JSON.stringify(opts.data || interactionsCache)) + '";';
         filename = 'interactions.js';
@@ -3536,25 +3548,31 @@ function saveDataLocally() {
 
 function isLocalMode() { return IS_LOCAL_FILE || !globalAuthToken; }
 
-async function syncFile(target, labels) {
+// What a failed save says. A refused key opens the reconnect box instead, so it says nothing here
+function saveProblem(msg) {
+    return msg === 'load failed' ? LOAD_FAILED_MSG : msg === 'saved elsewhere' ? SAVED_ELSEWHERE_MSG
+        : msg === 'no session' ? 'Your admin session ended. Log in again to save.' : msg ? 'The upload helper said: ' + msg.slice(0, 120) : '';
+}
+async function syncSite(what, labels) {
     saveDataLocally();
     if (isLocalMode()) {
-        ({ system: downloadSystemJS, posts: downloadPostsJS, comics: downloadComicsJS })[target]();
-        showToast('Saved here. Upload the downloaded ' + target + '.js to Neocities.', 'info');
+        downloadSystemJS();
+        showToast('Saved here. Upload the downloaded system.js to Neocities.', 'info');
         return { success: true, local: true };
     }
     const t = showToast(labels[0], 'loading');
-    const r = await uploadToBridge(target, { quiet: true });
+    const r = await uploadToBridge('system', { quiet: true });
     dismissToast(t);
     if (r.success) {
         showToast(labels[1]);
-        if (target === 'posts' && typeof writeFeed === 'function') writeFeed();
-    } else if (!/invalid|403|credential|corrupt/i.test(r.message || '')) showToast('Couldn\'t sync ' + target + '.js. ' + (r.message || 'Try again.'), 'error');
+        if (what === 'posts' && typeof writeFeed === 'function') writeFeed();
+    } else if (!/invalid|403|credential|corrupt/i.test(r.message || '')) showToast('Couldn\'t save. ' + (saveProblem(r.message) || 'Try again.'), 'error');
     return r;
 }
-function saveSystem() { return syncFile('system', ['Saving settings', 'Settings synced']); }
-function savePosts() { return syncFile('posts', ['Saving posts', 'Posts synced']); }
-function saveComics() { return syncFile('comics', ['Saving comics', 'Comics synced']); }
+function saveSystem() { return syncSite('settings', ['Saving settings', 'Settings synced']); }
+function savePosts() { return syncSite('posts', ['Saving posts', 'Posts synced']); }
+function saveComics() { return syncSite('comics', ['Saving comics', 'Comics synced']); }
+function saveAll() { return syncSite('posts', ['Saving your changes', 'Changes synced']); }
 
 function downloadSystemJS() { downloadFile('window.AZUMINT_SYSTEM = "' + unicodeToBase64(JSON.stringify(systemPayload())) + '";', 'system.js'); }
 function downloadPostsJS() { sanitizeBeforeSave(); downloadFile('window.AZUMINT_POSTS = "' + unicodeToBase64(JSON.stringify(postsCache)) + '";', 'posts.js'); }
@@ -3659,8 +3677,6 @@ async function loginAdmin() {
         dismissToast(t);
         if (token) { globalAuthToken = token; globalApiKey = null; saveSystem(); }
     }
-    if (legacyPostsInSystem) setTimeout(async () => { await savePosts(); await saveSystem(); legacyPostsInSystem = false; }, 1500);
-    if (legacyComicsInSystem) setTimeout(async () => { await saveComics(); await saveSystem(); legacyComicsInSystem = false; }, 3000);
     renderAdminView();
     renderFeed();
     if (ui.post.id != null) renderPostOverlay();
@@ -3794,8 +3810,7 @@ async function restoreFromBackup() {
     sessionPassword = pass; isAdminLoggedIn = true;
     hideSetup(); applyVisualConfig(); renderHome();
     if (!globalAuthToken) { openRepair(); return; }
-    await saveSystem(); await savePosts(); await saveComics();
-    showToast('Site restored');
+    if ((await saveAll()).success) showToast('Site restored');
 }
 
 /* ═════════════════════════════════════════════
@@ -4172,8 +4187,13 @@ async function init() {
     gateProgress(8);
 
     let loaded = 0;
-    const files = ['system.js', 'posts.js', 'comics.js', 'interactions.js'];
-    await Promise.all(files.map(f => loadScript(f).then(async ok => { gateFile(f, ok); if (!ok) await noteLoadFailure(f); loaded++; gateProgress(10 + loaded * 20); })));
+    const step = (f, ok) => { gateFile(f, ok); loaded++; gateProgress(10 + loaded * 20); };
+    const load = f => loadScript(f).then(async ok => { if (!ok) await noteLoadFailure(f); step(f, ok); });
+    await Promise.all([load('interactions.js'), load('system.js').then(() => {
+        // Only a site that hasn't saved since posts and comics moved into system.js still needs their old files
+        const sys = decodeGlobal('AZUMINT_SYSTEM') || {};
+        return Promise.all(['posts', 'comics'].map(k => Array.isArray(sys[k]) ? step(k + '.js', true) : load(k + '.js')));
+    })]);
 
     const hasSystem = parseSystemData();
     applyVisualConfig();
