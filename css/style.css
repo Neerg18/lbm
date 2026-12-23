@@ -963,8 +963,8 @@ a.ev.is-bare:hover .ev-go { background: var(--ink); color: var(--a); }
 @container rail (orientation: landscape) {
     .ci { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, 34%); grid-template-rows: minmax(0, 1fr) 62px; gap: 10px; padding: 10px; }
     .ci-sign { height: auto; }
-    .ci-say { font-size: 1.25rem; }
-    .ci-title { font-size: 44px; }
+    .ci-say { font-size: 1.1rem; }
+    .ci-title { font-size: 37px; }
     .ci-case { grid-column: 2; grid-row: 1 / 3; padding: 6px; }
     .ci-cred { display: none; }
     .ci-ticket { height: 62px; }
