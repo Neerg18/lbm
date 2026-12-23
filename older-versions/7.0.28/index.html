@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- Link preview: Admin › Site info › Search and sharing rewrites the lines from here to the end marker on your site -->
+    <title>NEERG</title>
+    <meta name="description" content="Digital art archive">
+    <!-- /Link preview -->
+    <meta name="theme-color" content="#000F08">
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; img-src * data: blob:; media-src * data: blob:; connect-src * 'unsafe-inline';">
+
+    <!--
+    NEERG 7.0.28 · index.html
+    A self-hosted art blog for Neocities, built on LBM by applesaucy.
+
+    Upload index.html and the css, js and fonts folders to your Neocities root.
+    Your content lives in system.js, posts.js, comics.js and interactions.js,
+    which the site writes for you. Everything else is managed from the
+    Admin page (the gear icon). No code editing needed.
+    -->
+
+    <script>
+        /* Paint saved colors before anything else, so returning visitors never see a flash of the wrong theme. */
+        (function () {
+            try {
+                var root = document.documentElement;
+                var saved = localStorage.getItem('neerg_theme'), start = localStorage.getItem('neerg_start_theme');
+                var mode = saved === 'light' || saved === 'dark' ? saved
+                    : start === 'light' || (start === 'device' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+                root.setAttribute('data-theme', mode);
+                var cache = JSON.parse(localStorage.getItem('neerg_palette_cache') || 'null');
+                if (cache && cache[mode]) { for (var k in cache[mode]) root.style.setProperty(k, cache[mode][k]); }
+                var ok = parseInt(localStorage.getItem('neerg_age_ok') || '0', 10);
+                if (ok && Date.now() - ok < 30 * 86400000) root.classList.add('gate-passed');
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Dela+Gothic+One&family=Martian+Mono:wght@400..600&family=Unbounded:wght@600..900&display=swap">
+    <!-- One-file NEERG 7.0.28: the code loads from github.com/Neerg18/lbm through jsDelivr. To update, upload the newest one-file/index.html over this file. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Neerg18/lbm@87901cea0c03ec748432cded105e59600af94b1e/css/style.css">
+
+    <script defer src="https://cdn.jsdelivr.net/gh/Neerg18/lbm@87901cea0c03ec748432cded105e59600af94b1e/js/marked.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/gh/Neerg18/lbm@87901cea0c03ec748432cded105e59600af94b1e/js/logic.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ═══════════ LOADING + AGE CHECK ═══════════ -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-question">
+    <div class="gate-window gate-loader" id="gate-loader">
+        <div class="gate-titlebar"><span>loading.exe</span><span aria-hidden="true">✕</span></div>
+        <div class="gate-load">
+            <p class="gate-count" aria-hidden="true"><span id="gate-pct">000</span><small>%</small></p>
+            <div class="gate-bar" id="gate-bar" role="progressbar" aria-label="Loading the site" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+            <ul class="gate-log" aria-hidden="true">
+                <li data-file="system.js">Settings<i></i><b></b></li>
+                <li data-file="posts.js">Artwork<i></i><b></b></li>
+                <li data-file="comics.js">Comics<i></i><b></b></li>
+                <li data-file="interactions.js">Likes and comments<i></i><b></b></li>
+            </ul>
+        </div>
+    </div>
+    <div class="gate-window" id="gate-window" hidden>
+        <div class="gate-titlebar"><span>verify.exe</span><span aria-hidden="true">✕</span></div>
+        <div class="gate-body" id="gate-body">
+            <p class="gate-warn">⚠ CONTENT WARNING</p>
+            <p class="gate-question" id="gate-question">Are you <strong>18 years or older?</strong></p>
+            <div class="gate-actions">
+                <button class="gate-btn gate-yes" data-action="gate-yes">YES</button>
+                <button class="gate-btn gate-no" data-action="gate-no">NO</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" aria-hidden="true" hidden></div>
+
+<!-- ═══════════ TOP BAR ═══════════ -->
+<header class="topbar" id="topbar">
+    <a class="brand" href="#/" aria-label="Home">
+        <img class="brand-pfp" id="brand-pfp" alt="" hidden>
+        <span class="brand-name" id="brand-name">NEERG</span>
+    </a>
+
+    <nav class="mainnav" id="mainnav" aria-label="Main">
+        <span class="mainnav-pill" id="mainnav-pill" aria-hidden="true"></span>
+        <a href="#/" data-view-link="home">Home</a>
+        <a href="#/gallery" data-view-link="gallery">Gallery</a>
+        <a href="#/characters" data-view-link="characters" hidden>Characters</a>
+        <a href="#/comics" data-view-link="comics">Comics</a>
+        <a href="#/commissions" data-view-link="commissions">Commissions</a>
+        <a href="#/about" data-view-link="about">About</a>
+    </nav>
+
+    <div class="topbar-actions">
+        <button class="icon-btn" id="theme-btn" data-action="toggle-theme" aria-label="Switch to light mode">
+            <i class="fa-solid fa-sun" aria-hidden="true"></i>
+        </button>
+        <a class="icon-btn" href="#/admin" data-view-link="admin" aria-label="Admin">
+            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+        </a>
+        <button class="icon-btn menu-btn" id="menu-btn" data-action="toggle-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+            <span class="menu-btn-words" aria-hidden="true"><span class="menu-btn-roll"><span>Menu</span><span>Close</span><span>Menu</span><span>Close</span></span></span>
+            <span class="menu-btn-plus" aria-hidden="true"></span>
+        </button>
+    </div>
+</header>
+
+<!-- Full screen mobile menu: two color layers sweep in, then the panel, then the links one by one -->
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <div class="mm-layers" aria-hidden="true"><span></span><span></span></div>
+    <div class="mm-panel">
+        <nav class="mobile-menu-nav" aria-label="Mobile">
+            <ul>
+                <li style="--i:0"><a href="#/" data-view-link="home"><span class="mm-label">Home</span></a></li>
+                <li style="--i:1"><a href="#/gallery" data-view-link="gallery"><span class="mm-label">Gallery</span></a></li>
+                <li style="--i:2" hidden><a href="#/characters" data-view-link="characters"><span class="mm-label">Characters</span></a></li>
+                <li style="--i:3"><a href="#/comics" data-view-link="comics"><span class="mm-label">Comics</span></a></li>
+                <li style="--i:4"><a href="#/commissions" data-view-link="commissions"><span class="mm-label">Commissions</span></a></li>
+                <li style="--i:5"><a href="#/about" data-view-link="about"><span class="mm-label">About</span></a></li>
+                <li style="--i:6"><a href="#/admin" data-view-link="admin"><span class="mm-label">Admin</span></a></li>
+            </ul>
+        </nav>
+        <div class="mobile-menu-foot">
+            <button class="text-btn" data-action="toggle-theme"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i> <span class="theme-label">Light mode</span></button>
+            <div class="social-icons" id="menu-social"></div>
+        </div>
+    </div>
+</div>
+
+<main id="main">
+
+    <!-- ═══════════ HOME ═══════════ -->
+    <section class="view" data-view="home" id="view-home">
+
+        <div class="hero" id="hero">
+            <div class="hero-strip" id="hero-strip" aria-label="Latest work">
+                <div class="hero-panel is-empty" style="--i:0"></div>
+                <div class="hero-panel is-empty" style="--i:1"></div>
+                <div class="hero-panel is-empty" style="--i:2"></div>
+                <div class="hero-panel is-empty" style="--i:3"></div>
+            </div>
+            <div class="wrap wide hero-id">
+                <div class="ring ring-hero" id="hero-ring">
+                    <img class="ring-img" id="hero-pfp" alt="" hidden>
+                    <span class="ring-fallback" id="hero-fallback" aria-hidden="true">N</span>
+                </div>
+                <div class="hero-text">
+                    <h1 class="hero-name" id="hero-name">NEERG</h1>
+                    <p class="hero-tagline" id="hero-tagline"></p>
+                </div>
+                <div class="hero-side">
+                    <a class="status-pill" id="hero-status" href="#/commissions" hidden>
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span id="hero-status-text"></span>
+                    </a>
+                    <div class="social-icons" id="hero-social"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="marquee" id="marquee" hidden aria-hidden="true">
+            <div class="marquee-track" id="marquee-track"></div>
+        </div>
+
+        <!-- Below the header: the featured comic page, Recent works between the side sliders, then the comic and commissions bar -->
+        <div class="ha">
+            <section class="wip zg-paper" id="wip" aria-label="Working on" hidden></section>
+            <section class="fc" id="featured" hidden aria-label="Featured artwork">
+                <div class="fc-page" id="feat-page"></div>
+            </section>
+
+            <div class="ha-mid" id="ha-mid" data-rails="both">
+                <aside class="ha-rail ha-rail-l" id="rail-l" aria-label="More art"></aside>
+
+                <section class="feed" aria-labelledby="feed-title">
+                    <div class="ha-head">
+                        <h2 id="feed-title">Recent works</h2>
+                        <span class="ha-count" id="feed-count"></span>
+                    </div>
+                    <div class="feed-tools" id="feed-tools">
+                        <label class="search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" id="feed-search" placeholder="Search posts and tags" aria-label="Search posts and tags" autocomplete="off">
+                        </label>
+                        <label class="select">
+                            <span class="select-label">Sort</span>
+                            <select id="feed-sort">
+                                <option value="newest">Newest</option>
+                                <option value="oldest">Oldest</option>
+                                <option value="popular">Most liked</option>
+                                <option value="discussed">Most discussed</option>
+                                <option value="unpopular">Least liked</option>
+                            </select>
+                        </label>
+                        <div class="chips" id="feed-tags" role="group" aria-label="Filter by tag"></div>
+                    </div>
+                    <div class="tiles" id="feed-grid">
+                        <div class="tile is-skeleton"><div class="tile-frame"></div></div>
+                        <div class="tile is-skeleton"><div class="tile-frame"></div></div>
+                        <div class="tile is-skeleton"><div class="tile-frame"></div></div>
+                        <div class="tile is-skeleton"><div class="tile-frame"></div></div>
+                        <div class="tile is-skeleton"><div class="tile-frame"></div></div>
+                        <div class="tile is-skeleton"><div class="tile-frame"></div></div>
+                    </div>
+                    <div class="feed-more">
+                        <button class="btn" id="feed-more" data-action="feed-more" hidden>Show more</button>
+                    </div>
+                </section>
+
+                <aside class="ha-rail ha-rail-r" id="rail-r" aria-label="More art"></aside>
+            </div>
+
+            <section class="ha-bar" aria-label="Comics and commissions">
+                <a class="ha-next" id="rec-comic" hidden></a>
+                <a class="ha-comm" id="feat-comm" href="#/commissions">
+                    <span class="ha-kicker">Commissions</span>
+                    <strong class="feat-comm-text"></strong>
+                    <span>See tiers and prices <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                </a>
+                <div class="wip-mini zg-paper" id="wip-mini" role="group" aria-label="Working on" hidden></div>
+            </section>
+
+            <aside class="ha-rail ha-band" id="rail-band" aria-label="More art"></aside>
+        </div>
+    </section>
+
+    <!-- ═══════════ GALLERY ═══════════ -->
+    <section class="view" data-view="gallery" id="view-gallery" hidden>
+        <!-- Zine collage: an ID card up top, then one colored paper card per board ("All media" first) -->
+        <div class="zg">
+            <div class="wrap wide zg-inner">
+                <div class="zg-top">
+                    <section class="zg-id zg-paper" aria-label="About this gallery">
+                        <svg class="zg-flower" viewBox="0 0 100 100" aria-hidden="true"><g fill="#F2B530" stroke="#2B2B2B" stroke-width="3"><circle cx="50" cy="20" r="17"/><circle cx="78" cy="38" r="17"/><circle cx="70" cy="72" r="17"/><circle cx="30" cy="72" r="17"/><circle cx="22" cy="38" r="17"/></g><circle cx="50" cy="50" r="19" fill="#FFE27A" stroke="#2B2B2B" stroke-width="3"/><circle cx="44" cy="47" r="2.6" fill="#2B2B2B"/><circle cx="56" cy="47" r="2.6" fill="#2B2B2B"/><path d="M42 55q8 7 16 0" fill="none" stroke="#2B2B2B" stroke-width="3" stroke-linecap="round"/></svg>
+                        <div class="zg-pic">
+                            <img id="zg-pfp" alt="" hidden>
+                            <span class="zg-pic-fallback" id="zg-pfp-fallback" aria-hidden="true">N</span>
+                            <span class="zg-pic-tag" id="zg-tag"></span>
+                        </div>
+                        <div class="zg-id-body">
+                            <div class="zg-name-row">
+                                <p class="zg-name" id="zg-name">NEERG</p>
+                                <svg class="zg-smiley" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#C9A7F5" stroke="#2B2B2B" stroke-width="2.5"/><circle cx="17" cy="20" r="2.5" fill="#2B2B2B"/><circle cx="31" cy="20" r="2.5" fill="#2B2B2B"/><path d="M15 29q9 9 18 0" fill="none" stroke="#2B2B2B" stroke-width="2.5" stroke-linecap="round"/></svg>
+                            </div>
+                            <p class="zg-desc">Every piece lives here, sorted into boards by tag, newest first.</p>
+                            <dl class="zg-stats">
+                                <div><dt>Boards</dt><dd id="zg-boards">0</dd></div>
+                                <div><dt>Pieces</dt><dd id="zg-pieces">0</dd></div>
+                                <div><dt>Media</dt><dd id="zg-media">Images</dd></div>
+                            </dl>
+                        </div>
+                    </section>
+                    <div class="zg-hello"><h1 class="zg-rainbow" id="gallery-title">Gal&shy;lery</h1></div>
+                </div>
+
+                <div class="zg-boards" id="gallery-series" aria-label="Series" hidden></div>
+                <div class="zg-boards" id="gallery-boards"></div>
+
+                <div id="gallery-board" hidden>
+                    <section class="zg-card zg-paper zg-board-head" id="board-head">
+                        <button class="zg-back" data-action="close-board"><span aria-hidden="true">←</span> All boards</button>
+                        <h2 class="zg-card-title" id="board-title"></h2>
+                        <p class="zg-board-count" id="board-count"></p>
+                        <p class="zs-board-desc" id="board-desc" hidden></p>
+                    </section>
+                    <div id="board-grid"></div>
+                    <div class="feed-more">
+                        <button class="btn" id="board-more" data-action="board-more" hidden>Show more</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ CHARACTERS ═══════════ -->
+    <section class="view" data-view="characters" id="view-characters" hidden>
+        <!-- Zine collage, like the Gallery: an intro card and a rainbow title, then one paper card per character -->
+        <div class="zg">
+            <div class="wrap wide zg-inner">
+                <div class="zg-top" id="ch-top">
+                    <section class="zg-id zg-paper" aria-label="About the characters">
+                        <svg class="zg-flower" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 88S12 64 12 36a19 19 0 0 1 38-6 19 19 0 0 1 38 6c0 28-38 52-38 52z" fill="#E88AAE" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="42" r="3" fill="#2B2B2B"/><circle cx="60" cy="42" r="3" fill="#2B2B2B"/><path d="M41 52q9 7 18 0" fill="none" stroke="#2B2B2B" stroke-width="3" stroke-linecap="round"/></svg>
+                        <div class="zg-id-body">
+                            <p class="zg-name">The cast</p>
+                            <p class="zg-desc" id="ch-desc"></p>
+                            <dl class="zg-stats">
+                                <div><dt>Characters</dt><dd id="ch-count">0</dd></div>
+                                <div><dt>Pieces</dt><dd id="ch-pieces">0</dd></div>
+                                <div><dt>Most drawn</dt><dd id="ch-most">-</dd></div>
+                            </dl>
+                        </div>
+                    </section>
+                    <div class="zg-hello"><h1 class="zg-rainbow">Charac&shy;ters</h1></div>
+                </div>
+                <div class="zg-boards" id="ch-grid"></div>
+                <div id="ch-detail" hidden>
+                    <section class="zg-card zg-paper zg-board-head" id="ch-head">
+                        <a class="zg-back" href="#/characters"><span aria-hidden="true">←</span> All characters</a>
+                        <h1 class="zg-card-title" id="ch-name"></h1>
+                        <p class="zg-board-count" id="ch-role"></p>
+                    </section>
+                    <section class="zg-card zg-paper zch-profile" id="ch-profile" aria-label="Profile"></section>
+                    <h2 class="zch-art-title" id="ch-art-title"></h2>
+                    <div id="ch-art"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ COMICS ═══════════ -->
+    <section class="view" data-view="comics" id="view-comics" hidden>
+        <!-- Zine collage, like the Gallery: an intro card, a speech-bubble title, then one paper card per comic -->
+        <div class="zg">
+            <div class="wrap wide zg-inner">
+                <div class="zg-top">
+                    <section class="zg-id zg-paper zc-intro" aria-label="About the comics">
+                        <svg class="zg-flower zc-star" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4l11 26 28-6-17 23 21 19-28 3 1 28-16-23-16 23 1-28-28-3 21-19-17-23 28 6z" fill="#E8752A" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><circle cx="43" cy="47" r="3" fill="#2B2B2B"/><circle cx="57" cy="47" r="3" fill="#2B2B2B"/><path d="M42 56q8 7 16 0" fill="none" stroke="#2B2B2B" stroke-width="3" stroke-linecap="round"/></svg>
+                        <div class="zg-id-body">
+                            <p class="zg-name">Comics</p>
+                            <p class="zg-desc">Every comic, newest first. Open one to see its pages, or jump back in where you left off.</p>
+                            <dl class="zg-stats">
+                                <div><dt>Comics</dt><dd id="comics-count">0</dd></div>
+                                <div><dt>Pages</dt><dd id="zc-pages">0</dd></div>
+                                <div><dt>Reading</dt><dd id="zc-reading">Not started</dd></div>
+                            </dl>
+                            <a class="zc-continue" id="zc-continue" href="#/comics" hidden></a>
+                        </div>
+                    </section>
+                    <div class="zc-pow">
+                        <h1 class="zc-bubble">Comics</h1>
+                    </div>
+                </div>
+                <div class="zg-boards" id="comics-grid"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ COMMISSIONS ═══════════ -->
+    <section class="view" data-view="commissions" id="view-commissions" hidden>
+        <!-- A poster: paper, taped corners, big title, one card per tier. Everything is filled in from Admin, Commissions. -->
+        <div class="cm" id="cm">
+            <div class="cm-corner tl" aria-hidden="true"><div class="cm-band" id="cm-band-tl"></div></div>
+            <div class="cm-corner br" aria-hidden="true"><div class="cm-band" id="cm-band-br"></div></div>
+            <div class="cm-hazard" id="cm-hazard" aria-hidden="true" hidden></div>
+
+            <div class="cm-inner">
+                <h1 class="cm-title" id="cm-title">Commissions</h1>
+                <div class="cm-bar">
+                    <span class="cm-status" id="comm-status" hidden>
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span id="comm-status-text"></span>
+                    </span>
+                    <a class="cm-request" id="comm-request" href="#" target="_blank" rel="noopener" hidden>Request a commission</a>
+                    <span class="cm-request is-closed" id="comm-closed" hidden>Commissions closed</span>
+                </div>
+                <p class="cm-closed-note" id="cm-closed-note" hidden></p>
+
+                <div class="cm-board" id="cm-board">
+                    <div class="cm-tiers" id="cm-tiers"></div>
+                </div>
+
+                <section class="cm-terms" id="cm-terms" aria-labelledby="cm-terms-title" hidden>
+                    <div class="cm-terms-x" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                    <img class="cm-terms-pic" id="cm-terms-pic" alt="" hidden>
+                    <div class="cm-terms-body">
+                        <h2 class="cm-terms-head" id="cm-terms-title"><span class="cm-chevs" aria-hidden="true"><i></i><i></i></span>Terms</h2>
+                        <div class="cm-terms-text" id="cm-terms-text"></div>
+                    </div>
+                </section>
+
+                <div class="cm-note prose" id="comm-info" hidden></div>
+                <div class="comm-contact" id="comm-contact"></div>
+            </div>
+        </div>
+        <!-- The other designs, picked in Admin › Commissions › Page design. comm.js draws them here. -->
+        <div id="cm-alt" hidden></div>
+    </section>
+
+    <!-- ═══════════ ABOUT ═══════════ -->
+    <!-- One of three covers, picked in Admin › Site info › About page. about.js draws it here the first time About opens. -->
+    <section class="view" data-view="about" id="view-about" hidden>
+        <div id="about-root"></div>
+    </section>
+
+    <!-- ═══════════ ADMIN ═══════════ -->
+    <section class="view" data-view="admin" id="view-admin" hidden>
+        <div class="wrap">
+
+            <div class="login" id="admin-login">
+                <h1>Admin</h1>
+                <p>Log in to post new work and manage your site.</p>
+                <form id="login-form" autocomplete="on">
+                    <label class="field">
+                        <span>Password</span>
+                        <input type="password" id="admin-pass" autocomplete="current-password" required>
+                    </label>
+                    <button class="btn btn-primary btn-block" type="submit">Log in</button>
+                </form>
+            </div>
+
+            <!-- The dashboard itself is in admin.js, which loads when Admin opens, so visitors never download it -->
+            <div class="dash" id="admin-panel" hidden></div>
+        </div>
+    </section>
+</main>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer class="footer">
+    <div class="wrap wide footer-inner">
+        <div class="footer-brand">
+            <span class="footer-name" id="footer-name">NEERG</span>
+            <span class="footer-copy" id="footer-copy">© 2026 NEERG</span>
+        </div>
+        <nav class="footer-nav" aria-label="Footer">
+            <a href="#/">Home</a>
+            <a href="#/gallery">Gallery</a>
+            <a href="#/characters" data-nav="characters" hidden>Characters</a>
+            <a href="#/comics">Comics</a>
+            <a href="#/commissions">Commissions</a>
+            <a href="#/about">About</a>
+        </nav>
+        <div class="social-icons" id="footer-social"></div>
+        <p class="footer-credit">Built on <a href="https://lbm-test.neocities.org" target="_blank" rel="noopener">LBM</a> · <a href="https://github.com/Neerg18/lbm/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="footer-version">NEERG 7.0.28</a><span id="footer-feed" hidden> · <a href="feed.xml" type="application/rss+xml">RSS feed</a></span></p>
+    </div>
+</footer>
+
+<button class="to-top" id="to-top" data-action="to-top" aria-label="Back to top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+
+<!-- ═══════════ POST VIEWER ═══════════ -->
+<div class="overlay post-overlay" id="post-overlay" role="dialog" aria-modal="true" aria-label="Post" hidden>
+    <button class="overlay-close" data-action="close-post" aria-label="Close post"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    <div class="post-stage" id="post-stage">
+        <div class="stage-media" id="post-media"></div>
+        <button class="stage-nav prev" data-action="post-prev" aria-label="Previous post"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button class="stage-nav next" data-action="post-next" aria-label="Next post"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        <div class="stage-pager" id="post-pager" hidden></div>
+    </div>
+    <aside class="post-info" id="post-info"></aside>
+</div>
+
+<!-- ═══════════ ART OF TODAY (once a day; filled in by logic.js) ═══════════ -->
+<div class="aotd" id="aotd" role="dialog" aria-modal="true" aria-labelledby="aotd-title" hidden>
+    <button class="aotd-dim" data-action="close-aotd" tabindex="-1" aria-hidden="true"></button>
+    <div class="aotd-card" tabindex="-1">
+        <button class="aotd-close" data-action="close-aotd" aria-label="Close until tomorrow"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <div class="aotd-paper" id="aotd-paper"></div>
+    </div>
+</div>
+
+<!-- ═══════════ FULL SIZE MEDIA VIEWER ═══════════ -->
+<div class="overlay viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Media viewer" hidden>
+    <div class="viewer-top">
+        <span class="viewer-count" id="viewer-count"></span>
+        <div class="viewer-top-actions">
+            <button class="btn small on-dark" id="viewer-open-post" data-action="viewer-open-post" hidden>View post</button>
+            <button class="icon-btn on-dark" data-action="close-viewer" aria-label="Close viewer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div class="viewer-media" id="viewer-media"></div>
+    <button class="stage-nav prev" data-action="viewer-prev" aria-label="Previous"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+    <button class="stage-nav next" data-action="viewer-next" aria-label="Next"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+</div>
+
+<!-- ═══════════ COMIC PAGES ═══════════ -->
+<div class="overlay comic-overlay" id="comic-overlay" role="dialog" aria-modal="true" aria-labelledby="co-title" hidden>
+    <div class="comic-head">
+        <div class="wrap wide comic-head-inner">
+            <button class="back-btn" data-action="close-comic"><span aria-hidden="true">←</span> Comics</button>
+            <div class="comic-head-text">
+                <h2 id="co-title">Comic</h2>
+                <p class="comic-meta" id="co-meta"></p>
+                <div class="chips static" id="co-tags"></div>
+            </div>
+            <div class="comic-head-actions" id="co-actions"></div>
+        </div>
+    </div>
+    <div class="wrap wide">
+        <div class="comic-pages" id="co-grid"></div>
+    </div>
+</div>
+
+<!-- ═══════════ COMIC READER ═══════════ -->
+<div class="overlay reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="rd-title" hidden>
+    <div class="reader-top">
+        <button class="icon-btn on-dark" data-action="close-reader" aria-label="Back to pages"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <span class="reader-title" id="rd-title">Comic</span>
+        <span class="reader-page" id="rd-page"></span>
+        <div class="rd-modes" role="group" aria-label="Reading mode">
+            <button class="pg" data-action="reader-mode" data-mode="page" aria-pressed="true" aria-label="One page at a time" title="One page at a time"><i class="fa-regular fa-image" aria-hidden="true"></i><span>Page</span></button>
+            <button class="pg" data-action="reader-mode" data-mode="scroll" aria-pressed="false" aria-label="Long scroll" title="All the pages in one long scroll"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span>Scroll</span></button>
+            <button class="pg" data-action="reader-mode" data-mode="spread" aria-pressed="false" aria-label="Two pages" title="Two pages side by side, like a comic book"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Two pages</span></button>
+            <button class="pg" data-action="reader-mode" data-mode="panels" aria-pressed="false" aria-label="Panel by panel" title="One panel at a time, zoomed in" hidden><svg class="rd-panels-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h7v6H1zM10 1h5v6h-5zM1 9h4v6H1zM7 9h8v6H7z" fill="currentColor"/></svg><span>Panels</span></button>
+        </div>
+        <button class="btn small on-dark" data-action="reader-fit" id="rd-fit" aria-pressed="false">Fit width</button>
+        <button class="btn small on-dark rd-whole" data-action="reader-whole" id="rd-whole" aria-pressed="false" title="See the whole page" hidden><i class="fa-solid fa-compress" aria-hidden="true"></i><span>Whole page</span></button>
+        <button class="btn small on-dark rd-talk" data-action="reader-talk" id="rd-talk" aria-pressed="false" aria-controls="rd-side" title="Notes and comments" hidden><i class="fa-regular fa-comment" aria-hidden="true"></i><span id="rd-talk-n">0</span></button>
+    </div>
+    <div class="reader-main">
+        <div class="reader-stage" id="rd-stage">
+            <img id="rd-img" alt="">
+            <div class="rd-spread" id="rd-spread" hidden></div>
+            <div class="rd-scroll" id="rd-scroll" hidden></div>
+            <div class="rd-pan" id="rd-pan" data-action="reader-whole" hidden><img id="rd-pan-img" alt="" draggable="false"><span class="rd-pan-hole" id="rd-pan-hole" aria-hidden="true"><span class="rd-pan-cut" id="rd-pan-cut"></span></span></div>
+            <button class="reader-tap left" data-action="reader-prev" aria-label="Previous page"></button>
+            <button class="reader-tap right" data-action="reader-next" aria-label="Next page"></button>
+        </div>
+        <aside class="rd-side" id="rd-side" aria-label="Notes and comments" hidden></aside>
+    </div>
+    <div class="reader-bottom">
+        <button class="rd-note-strip" id="rd-note-strip" data-action="reader-talk" hidden></button>
+        <div class="rd-next" id="rd-next" hidden></div>
+        <div class="reader-pages" id="rd-pages"></div>
+    </div>
+</div>
+
+<!-- A window only Admin opens goes here; admin.js has it -->
+<template id="admin-window-0"></template>
+
+<!-- ═══════════ CONNECTION REPAIR ═══════════ -->
+<div class="overlay modal" id="repair-modal" role="dialog" aria-modal="true" aria-labelledby="repair-heading" hidden>
+    <div class="modal-card narrow">
+        <div class="modal-head">
+            <h2 id="repair-heading">Reconnect to Neocities</h2>
+            <button class="icon-btn" data-action="modal-close" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <p>Neocities turned down your saved key, so changes can't sync. Paste your API key from <a href="https://neocities.org/settings" target="_blank" rel="noopener">Neocities settings</a> to reconnect.</p>
+        <label class="field"><span>Neocities API key</span><input type="password" id="repair-key" autocomplete="off"></label>
+        <div class="form-foot">
+            <button class="btn btn-ghost" data-action="modal-close">Cancel</button>
+            <button class="btn btn-primary" data-action="repair-run">Reconnect &amp; sync</button>
+        </div>
+    </div>
+</div>
+
+<!-- A window only Admin opens goes here; admin.js has it -->
+<template id="admin-window-1"></template>
+
+<!-- ═══════════ ARE YOU SURE? (filled in by askConfirm in logic.js) ═══════════ -->
+<div class="overlay modal confirm-modal" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-heading" aria-describedby="confirm-text" hidden>
+    <div class="modal-card narrow">
+        <h2 id="confirm-heading">Are you sure?</h2>
+        <p class="confirm-text" id="confirm-text"></p>
+        <div class="form-foot">
+            <button class="btn btn-ghost" data-action="confirm-no">Cancel</button>
+            <button class="btn btn-primary" id="confirm-yes" data-action="confirm-yes">OK</button>
+            <button type="button" class="btn hold-btn" id="confirm-hold" aria-describedby="confirm-hint">
+                <span class="hold-label"></span>
+                <span class="hold-fill" aria-hidden="true"><span class="hold-label"></span></span>
+            </button>
+        </div>
+        <p class="hold-hint" id="confirm-hint" aria-live="polite"></p>
+    </div>
+</div>
+
+<!-- ═══════════ FIRST TIME SETUP ═══════════ -->
+<div class="setup" id="setup" hidden>
+    <div class="setup-card">
+        <h1>Let's get your site running</h1>
+        <p class="setup-lede">This only happens once. Your password and key stay on this device and are turned into a secure token before anything is saved.</p>
+
+        <div class="notice" id="su-restore-box" hidden>
+            <p>This browser has a saved copy of a site. Restore it instead of starting over?</p>
+            <button class="btn" data-action="setup-restore">Restore saved site</button>
+        </div>
+
+        <ol class="setup-steps">
+            <li>
+                <h2>Admin access</h2>
+                <div class="form-grid">
+                    <label class="field"><span>Admin password <em>(8+ characters)</em></span><input type="password" id="su-pass" autocomplete="new-password"></label>
+                    <label class="field"><span>Type it again</span><input type="password" id="su-pass2" autocomplete="new-password"></label>
+                    <label class="field span-2"><span>Neocities API key <em>(Neocities, then Settings, then API)</em></span><input type="password" id="su-key" autocomplete="off"></label>
+                </div>
+            </li>
+            <li>
+                <h2>Your site</h2>
+                <div class="form-grid">
+                    <label class="field"><span>Site name</span><input type="text" id="su-name" value="NEERG"></label>
+                    <label class="field"><span>Tagline</span><input type="text" id="su-tagline" value="Digital Art Archive"></label>
+                    <label class="field"><span>Name for your posts</span><input type="text" id="su-feedname" value="Works"></label>
+                    <label class="field"><span>Copyright line</span><input type="text" id="su-copyright" value="2026 NEERG"></label>
+                    <label class="field span-2"><span>Profile picture link <em>(optional)</em></span><input type="text" id="su-pfp" placeholder="https://..."></label>
+                </div>
+            </li>
+            <li>
+                <h2>Look and visitors</h2>
+                <div class="presets" id="su-presets"></div>
+                <label class="check"><input type="checkbox" id="su-agegate" checked> <span>Ask visitors to confirm they're 18 or older</span></label>
+                <label class="check"><input type="checkbox" id="su-reactions" checked> <span>Show like and dislike buttons</span></label>
+                <label class="check"><input type="checkbox" id="su-comments" checked> <span>Allow comments</span></label>
+            </li>
+        </ol>
+        <button class="btn btn-primary btn-block" data-action="setup-create">Create my site</button>
+    </div>
+</div>
+
+</body>
+</html>
