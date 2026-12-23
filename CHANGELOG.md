@@ -10,7 +10,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 ---
 
 ## 7.0.29 · 2026-12-23
-**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/b5327b7)
+**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/2f36652)
 - **Pick a style:** the Side sliders on Home can now look like the ads you see for games, films and events. **Admin → Home page → Side sliders** has a new **Style** menu, and the preview next to it shows each one with your own art:
   - **Event banner:** a tall banner with slanted art, moving tape and a big title, in colors taken from each picture;
   - **Now showing (cinema):** the title in lights, your art in a lit poster case, two small **Next up** pictures you can click, and a ticket for a button;
@@ -32,6 +32,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
   - **Run all safe cleanups** no longer removes pictures stored inside posts, and **Strip inline images** asks first.
   - If you update by hand, upload `js/logic.js` and `js/admin.js`, then `index.html`. · [#45](https://github.com/Neerg18/lbm/pull/45)
 - **Hotfix (Dec 23): Featured shows the sketch and the finished piece.** When a post with a sketch fills the big panel on Home, the picture fades from the finished piece to the sketch and back, then the page moves on to the next piece as before. It's a soft fade in place, with no slide, and it works for every post that has a sketch, old and new. Posts without one look the same as before, and so does the slider inside a post. Visitors who ask for less motion just see the finished piece. If you update by hand, upload `css/style.css`, `js/logic.js` and `js/admin.js`, then `index.html`. · [#46](https://github.com/Neerg18/lbm/pull/46)
+- **Hotfix (Dec 23): more room in Featured on phones.** Phones now show three panels, the big one and two under it, so each picture is easier to see. All five featured pieces still take their turn. Computers and tablets keep five panels. If you update by hand, upload `css/style.css` and `js/logic.js`, then `index.html`. · [#47](https://github.com/Neerg18/lbm/pull/47)
 
 ## 7.0.28 · 2026-12-23
 **Featured is now a comic page** · [#40](https://github.com/Neerg18/lbm/pull/40) · [code](https://github.com/Neerg18/lbm/tree/d61ab45)

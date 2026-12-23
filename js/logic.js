@@ -21,7 +21,7 @@
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
 const NEERG_VERSION = '7.0.29';
-const NEERG_BUILD = NEERG_VERSION + 'd'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
+const NEERG_BUILD = NEERG_VERSION + 'e'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
@@ -1554,15 +1554,18 @@ function startSketch(p) {
 // Puts each piece in its panel, counting on from the featured one. A panel's box and its cut-out are both in percent, so the page can be any size
 function placeFeatured() {
     const list = ui.featured.list, n = list.length, layout = fcPhone.matches ? FC_TALL : FC_WIDE;
+    // Phones show three panels at most. The other pieces wait unseen in the last one until it's their turn
+    const shown = fcPhone.matches ? Math.min(n, 3) : n;
     const pc = v => +(v * 100).toFixed(2) + '%';
     $$('.fc-pan', byId('feat-page')).forEach((el, k) => {
         const slot = (k - ui.featured.i + n) % n, big = slot === 0, title = postTitle(list[k]);
-        const corners = layout.pages[n - 1][slot].split(' ').map(c => c.split(',').map(Number));
+        const corners = layout.pages[shown - 1][Math.min(slot, shown - 1)].split(' ').map(c => c.split(',').map(Number));
         const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
         const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
         el.style.cssText = 'left:' + pc(x / layout.w) + ';top:' + pc(y / layout.h) + ';width:' + pc(w / layout.w) + ';height:' + pc(h / layout.h)
             + ';--cut:polygon(' + corners.map(c => pc((c[0] - x) / w) + ' ' + pc((c[1] - y) / h)).join(',') + ')';
         el.classList.toggle('is-big', big);
+        el.classList.toggle('is-off', slot >= shown);
         el.dataset.action = big ? 'open-post' : 'featured-pick';
         el.setAttribute('aria-label', (big ? 'View ' : 'Feature ') + title);
         if (!big) return;
