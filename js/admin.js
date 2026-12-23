@@ -81,7 +81,7 @@ async function saveInteractionsOverwrite() {
     if (loadFailed.has('interactions.js')) { showToast(LOAD_FAILED_MSG, 'error'); return { success: false }; }
     pendingOps = []; persistOps();
     writeJSON(KEYS.interactions, interactionsCache);
-    if (!globalAuthToken || IS_LOCAL_FILE) return { success: false };
+    if (isLocalMode()) return { success: true, local: true };
     const r = await uploadToBridge('interactions', { data: interactionsCache });
     if (r.success) interactionsRemote = clone(interactionsCache);
     return r;
@@ -118,16 +118,16 @@ async function forceSyncAll() {
     let why = '';
     for (const target of ['system', 'interactions']) {
         let r = await syncOne(target);
-        const msg = r.message || '';
+        const file = target + '.js', msg = r.message || '';
         // Once more after a short wait, unless waiting can't help (a refused key, a file that didn't load, logged out, changed elsewhere)
         if (!r.success && !/invalid|403|credential|corrupt|load failed|no session|saved elsewhere/i.test(msg)) {
             await new Promise(res => setTimeout(res, 5000));
             r = await syncOne(target);
         }
+        noteSave(file, r.success);
         if (!r.success) { failed.push(target === 'system' ? 'your posts, comics and settings' : 'likes and comments'); why = r.message || msg || why; }
     }
     dismissToast(t);
-    lastSyncFailed = failed.length > 0;
     updateSyncChip();
     if (!failed.length) { showToast('Everything synced'); return; }
     showToast('Couldn\'t sync ' + failed.join(' or ') + '. ' + (saveProblem(why) || 'Try again in a few minutes.'), 'error');
@@ -412,9 +412,9 @@ async function createPost() {
     currentPostMediaQueue = []; renderMediaQueue();
     ui.feed.limit = FEED_STEP;
     renderHome(); renderNewPostTags();
-    await savePosts();
+    const saved = (await savePosts()).success; // a failed save has already said so
     publishing = false;
-    showToast(at ? 'Scheduled for ' + whenText(at) : 'Published');
+    if (saved) showToast(at ? 'Scheduled for ' + whenText(at) : 'Published');
 }
 
 /* Scheduling: a scheduled post's id is the time it goes up (a few random milliseconds keep ids apart),
@@ -460,12 +460,12 @@ async function bulkUpload() {
     paths.forEach((path, i) => postsCache.push({ id: base + i, content: '', media: path, tags: tags.slice(), date: new Date().toLocaleDateString() }));
     bar.style.width = '100%';
     renderHome(); renderNewPostTags();
-    await savePosts();
+    const saved = (await savePosts()).success;
     bulkFiles = []; byId('bulk-files').value = ''; byId('bulk-preview').innerHTML = '';
     const btn = byId('bulk-btn'); btn.disabled = true; btn.textContent = 'Upload as separate posts';
     setTimeout(() => { box.hidden = true; bar.style.width = '0'; }, 1600);
     publishing = false;
-    showToast('Published ' + plural(paths.length, 'post'));
+    if (saved) showToast('Published ' + plural(paths.length, 'post'));
 }
 
 /* ═════════════════════════════════════════════
@@ -621,10 +621,10 @@ async function createComic() {
     comicPagesQueue = []; renderNewComicPages();
     bar.style.width = '100%';
     renderComicsAdmin(); renderComics();
-    await saveComics();
+    const saved = (await saveComics()).success;
     box.hidden = true; bar.style.width = '0';
     publishing = false;
-    showToast('Comic created');
+    if (saved) showToast('Comic created');
 }
 
 let editingComicId = null;
@@ -823,11 +823,11 @@ async function submitAddPages() {
     // A new countdown to the page after these, if one was set (an old one ends by itself once its page is in)
     if (nextAt) c.next = { at: nextAt, page: c.pages.length + 1 };
     renderComicsAdmin(); renderComics();
-    await saveComics();
+    const saved = (await saveComics()).success;
     publishing = false;
     Modals.close(byId('ap-modal'));
     addPagesQueue = []; addPagesComicId = null;
-    showToast('Added ' + plural(pages.length, 'page') + ' to ' + (c.title || 'your comic'));
+    if (saved) showToast('Added ' + plural(pages.length, 'page') + ' to ' + (c.title || 'your comic'));
 }
 
 /* ═════════════════════════════════════════════
@@ -2178,7 +2178,9 @@ const Cleanup = {
         cleanupLog(c ? 'Compacted ' + plural(c, 'field') : 'Already compact', c ? 'success' : 'info');
         return { posts: c > 0, interactions: c > 0 };
     },
-    base64() {
+    async base64() {
+        if (!postsCache.some(p => mediaList(p).some(m => String(m).startsWith('data:')) || (p.content || '').includes('data:image/'))) { cleanupLog('No inline images', 'info'); return {}; }
+        if (!await askConfirm('Pictures saved inside your posts are removed for good. Pictures uploaded to your site stay.', { hold: true, title: 'Strip inline images?' })) { cleanupLog('Cancelled', 'info'); return {}; }
         let s = 0, b = 0;
         postsCache.forEach(p => {
             if (p.media) {
@@ -2215,14 +2217,17 @@ async function runCleanup(fn, btn) {
     let changed = {};
     if (fn === 'full') {
         cleanupLog('Running all safe cleanups', 'info');
-        ['trim', 'dupes', 'orphans', 'empty', 'compact', 'base64'].forEach(k => Object.entries(Cleanup[k]()).forEach(([f, v]) => { if (v) changed[f] = true; }));
+        ['trim', 'dupes', 'orphans', 'empty', 'compact'].forEach(k => Object.entries(Cleanup[k]()).forEach(([f, v]) => { if (v) changed[f] = true; }));
     } else changed = (await Cleanup[fn]()) || {};
     refreshCleanupStats();
     renderHome();
     if (btn) { btn.classList.remove('is-running'); btn.classList.add('is-done'); }
-    if (changed.system || changed.posts || changed.comics) await saveAll();
-    if (changed.interactions) await saveInteractionsOverwrite();
-    if (Object.values(changed).some(Boolean)) cleanupLog('Synced changes', 'success');
+    if (!Object.values(changed).some(Boolean)) return;
+    const saves = [];
+    if (changed.posts || changed.comics) saves.push(await saveAll());
+    if (changed.interactions) saves.push(await saveInteractionsOverwrite());
+    if (saves.every(r => r.success)) cleanupLog('Synced changes', 'success');
+    else cleanupLog('These changes aren\'t on your site yet. Press Sync everything to try again.', 'error');
 }
 
 /* ═════════════════════════════════════════════
@@ -2333,9 +2338,11 @@ async function runShrink() {
         txt.textContent = 'Saving your posts';
         swapImageRefs(map);
         applyVisualConfig(); renderHome(); renderComics();
-        await saveAll();
-        const left = readJSON(KEYS.shrinkLeftovers, []) || [];
-        writeJSON(KEYS.shrinkLeftovers, left.concat(done.filter(n => !left.includes(n))));
+        // The old files are only safe to delete once the saved posts use the copies
+        if ((await saveAll()).success) {
+            const left = readJSON(KEYS.shrinkLeftovers, []) || [];
+            writeJSON(KEYS.shrinkLeftovers, left.concat(done.filter(n => !left.includes(n))));
+        } else cleanupLog('The copies are uploaded, but your posts couldn\'t be saved, so your site still uses the old files. Keep them, and run this again later.', 'error');
         cleanupLog('Shrank ' + plural(done.length, 'image') + ' from ' + formatBytes(before) + ' to ' + formatBytes(after) + ' (' + Math.round((1 - after / before) * 100) + '% smaller)', 'success');
     }
     if (skipped) cleanupLog('Left ' + plural(skipped, 'image') + ' as ' + (skipped === 1 ? 'it was' : 'they were') + ' (animated, already small, or your browser can\'t make WebP)', 'info');
@@ -2593,7 +2600,7 @@ function lpBlock(v) {
         m('twitter:card', 'summary_large_image', 'name'),
         '    <link rel="icon" type="image/png" href="' + LP_FILES.icon + q + '">',
         '    <link rel="apple-touch-icon" href="' + LP_FILES.touch + q + '">',
-        ...(feedShown() ? ['    <link rel="alternate" type="application/rss+xml" title="' + esc(t.title) + '" href="feed.xml">'] : []),
+        ...(feedShown() ? ['    <link rel="alternate" type="application/rss+xml" title="' + esc(t.title) + '" href="' + feedFile() + '">'] : []),
         m('neerg-preview', String(v), 'name'),
         '    ' + LP_END].join('\n');
 }
@@ -2667,7 +2674,8 @@ function renderBackupNudge() {
 /* ═════════════════════════════════════════════
    ADMIN: RSS FEED
    feed.xml lists the 20 newest posts that are up, for feed readers. Admin rewrites it after posts are
-   saved (when it changed) and once each visit, so scheduled posts that have gone up join it.
+   saved (when it changed) and once each visit, so scheduled posts that have gone up join it. If the upload
+   helper refuses that name, the feed moves to rss.xml, the name the original LBM uses.
    ═════════════════════════════════════════════ */
 
 let feedLast = '', feedState = '';
@@ -2687,19 +2695,25 @@ function feedXml() {
     const newest = shownPosts().reduce((m, p) => Math.max(m, p.id), 0);
     return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
         + '<title>' + esc(t.title) + '</title><link>' + esc(base) + '</link><description>' + esc(t.desc || siteName()) + '</description>'
-        + '<atom:link href="' + esc(base + 'feed.xml') + '" rel="self" type="application/rss+xml"/>'
+        + '<atom:link href="' + esc(base + feedFile()) + '" rel="self" type="application/rss+xml"/>'
         + (newest > 1e12 ? '<lastBuildDate>' + new Date(newest).toUTCString() + '</lastBuildDate>' : '')
         + '\n' + items.join('\n') + '\n</channel></rss>\n';
 }
 async function writeFeed() {
     if (currentConfig.feedOff || isLocalMode()) return;
-    const xml = feedXml();
+    let xml = feedXml(), moved = false;
     if (xml === feedLast) return;
-    const r = await uploadToBridge('feed', { content: xml, quiet: true });
+    let r = await uploadToBridge('feed', { content: xml, quiet: true });
+    if (!r.success && feedFile() === 'feed.xml' && /forbidden/i.test(r.message || '')) {
+        currentConfig.feedFile = 'rss.xml'; xml = feedXml();
+        r = await uploadToBridge('feed', { content: xml, quiet: true });
+        moved = r.success;
+        if (!moved) delete currentConfig.feedFile;
+    }
     feedState = r.success ? 'ok' : 'refused';
     if (r.success) {
         feedLast = xml;
-        if (!currentConfig.feedLive) { currentConfig.feedLive = true; applyVisualConfig(); saveSystem(); }
+        if (!currentConfig.feedLive || moved) { currentConfig.feedLive = true; applyVisualConfig(); saveSystem(); }
     }
     renderFeedStatus();
 }
@@ -2707,8 +2721,8 @@ function renderFeedStatus() {
     const st = byId('feed-status'); if (!st) return;
     const on = byId('s-feed').checked;
     st.innerHTML = !on ? 'The feed is off.'
-        : feedState === 'refused' ? 'Your site didn\'t accept feed.xml, so there\'s no feed for now.'
-        : currentConfig.feedLive ? 'Your feed: <a href="feed.xml" target="_blank" rel="noopener">' + esc(siteBase() + 'feed.xml') + '</a>'
+        : feedState === 'refused' ? 'Your site didn\'t accept the feed\'s file, so it can\'t be updated for now.'
+        : currentConfig.feedLive ? 'Your feed: <a href="' + feedFile() + '" target="_blank" rel="noopener">' + esc(siteBase() + feedFile()) + '</a>'
         : 'It\'s written the next time you save a post.';
 }
 
@@ -3491,7 +3505,7 @@ const ADMIN_HTML = `
             </div>
         </div>
         <p class="lp-status" id="lp-status" role="status"></p>
-        <label class="check"><input type="checkbox" id="s-feed"> <span>Keep an RSS feed, so people can follow your new posts in a feed reader <em>(feed.xml, updated whenever you save a post)</em></span></label>
+        <label class="check"><input type="checkbox" id="s-feed"> <span>Keep an RSS feed, so people can follow your new posts in a feed reader <em>(updated whenever you save a post)</em></span></label>
         <p class="lp-status" id="feed-status" role="status"></p>
         <div class="row-actions">
             <button class="btn" data-action="lp-update" id="lp-update"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Update link preview</button>

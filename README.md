@@ -45,7 +45,7 @@ Prefer an older version? [Older versions](older-versions/README.md) has a ready-
 - **Boards in Batches:** Big boards show 48 pictures at a time with a **Show more** button, and the pictures already on screen stay where they are. Each picture's shape is saved when you upload it, so boards hold the right space while pictures load
 - **Scheduled Posts:** Pick a date and time in New post and the post goes up on its own then. Until then only you see it, in **Posts**
 - **Picture Descriptions:** An optional description for each post's pictures, read aloud to people who use screen readers
-- **RSS Feed:** `feed.xml` with your 20 newest posts, updated when you save a post and linked in the footer (switch it off in **Site info → Search and sharing**)
+- **RSS Feed:** `feed.xml` (or `rss.xml`, if your site's upload helper refuses that name) with your 20 newest posts, updated when you save a post and linked in the footer (switch it off in **Site info → Search and sharing**)
 - **Clear Tab Titles:** The browser tab names the page, board, comic or piece you're on
 - **First-Visit Theme:** Choose dark, light or "match their device" for first-time visitors in **Site info → Visitors**
 - **Link Previews and Tab Icon:** In **Site info → Search and sharing**, pick the picture that shows when someone shares your link on Discord, Bluesky, X or in a text message, and the icon in the browser tab, with a live mock-up. **Update link preview** writes them into your site's `index.html`; if your site won't let Admin change that file, it hands you the finished file to upload yourself. Installing an update resets it, and the next time you open Admin it puts your saved preview back by itself
@@ -106,7 +106,7 @@ your-neocities-site/
 ├── system.js           ← your posts, comics and settings, auto-generated on first setup
 ├── posts.js, comics.js ← only on sites from before December 2026: read until your first save, which moves them into system.js
 ├── interactions.js     ← auto-generated on first like/comment
-├── feed.xml            ← your RSS feed, written by Admin when you save a post
+├── feed.xml or rss.xml ← your RSS feed, written by Admin when you save a post
 └── img/                ← uploaded images stored here (plus link-preview.jpg, favicon.png and apple-touch-icon.png)
     ├── p/              ← small preview copies
     └── comics/         ← one folder per comic, named after it
