@@ -22,7 +22,8 @@ Each file is the last copy of that version, with its fixes included.
 
 | Version | Date | What it added | |
 | --- | --- | --- | --- |
-| **7.0.28** (newest) | 2026-12-23 | Featured on Home is a comic page | [Get the file](../one-file/index.html) |
+| **7.0.29** (newest) | 2026-12-23 | Three promo styles for the Side sliders | [Get the file](../one-file/index.html) |
+| **7.0.28** | 2026-12-23 | Featured on Home is a comic page | [Get the file](7.0.28/index.html) |
 | **7.0.27** | 2026-11-21 | "Working on" card and comic countdowns | [Get the file](7.0.27/index.html) |
 | **7.0.26** | 2026-11-20 | Notes and comments on comic pages, panel by panel reading | [Get the file](7.0.26/index.html) |
 | **7.0.25** | 2026-11-12 | Lighter site for visitors, new loading screen | [Get the file](7.0.25/index.html) |
