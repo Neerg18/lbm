@@ -10,7 +10,7 @@ Every update to the site gets its own version number. The numbers stay under 7.1
 ---
 
 ## 7.0.29 · 2026-12-23
-**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/23e5bf7)
+**Three promo styles for the Side sliders** · [#43](https://github.com/Neerg18/lbm/pull/43) · [code](https://github.com/Neerg18/lbm/tree/b5327b7)
 - **Pick a style:** the Side sliders on Home can now look like the ads you see for games, films and events. **Admin → Home page → Side sliders** has a new **Style** menu, and the preview next to it shows each one with your own art:
   - **Event banner:** a tall banner with slanted art, moving tape and a big title, in colors taken from each picture;
   - **Now showing (cinema):** the title in lights, your art in a lit poster case, two small **Next up** pictures you can click, and a ticket for a button;
