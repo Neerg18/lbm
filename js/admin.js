@@ -2767,16 +2767,9 @@ async function previewAotd(designId) {
 }
 
 const AOTD_MINIS = {
-    botanical: '<span class="aotd-mini" style="background:#F4F2EC"><span style="position:absolute;left:0;right:0;top:8px;text-align:center;font:italic 17px \'Playfair Display\',serif;color:var(--mc)">Art of Today</span><span style="position:absolute;left:8px;right:8px;top:38px;height:32px;background:#6FA8E8"></span><span style="position:absolute;left:4px;top:30px;width:18px;height:26px;border-radius:50% 0;background:#5E9F86"></span><span style="position:absolute;right:6px;top:46px;width:18px;height:26px;border-radius:0 50%;background:#5E9F86"></span></span>',
-    cinema: '<span class="aotd-mini" style="display:grid;place-items:center;background:#B8652A"><span style="position:absolute;inset:6px;border:1px solid rgba(255,255,255,.7)"></span><span style="font:16px \'DM Serif Display\',serif;color:#FFF">Art of Today</span></span>',
-    calligraphy: '<span class="aotd-mini" style="background:#2E6A3C"><span style="position:absolute;left:10px;top:2px;font:46px \'Pinyon Script\',cursive;color:#FFF">Art</span><span style="position:absolute;left:34px;top:46px;font:30px \'Pinyon Script\',cursive;color:#FFF">Today</span></span>',
-    magazine: '<span class="aotd-mini" style="display:flex;flex-direction:column;background:#FFF"><span style="height:34px;padding:0 8px;font:300 26px/34px \'Cormorant Garamond\',serif;color:#1A1A1A">TODAY</span><span style="flex:1;background:#F0B62E"></span></span>',
-    caption: '<span class="aotd-mini" style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0;background:#FDFDFB"><span style="width:70%;height:4px;border-radius:2px;background:var(--mc)"></span><span style="display:grid;place-items:center;align-self:stretch;height:54px;background:#3F86DB;font:italic 15px \'Playfair Display\',serif;color:#FFF">art of today</span><span style="width:62%;height:4px;border-radius:2px;background:var(--mc)"></span></span>',
-    editorial: '<span class="aotd-mini" style="display:flex;flex-direction:column;justify-content:center;padding:0 10px;background:#93CBD0;font:24px/.95 \'DM Serif Display\',serif;color:#FFF"><span>Art of</span><span>Today</span></span>',
-    award: '<span class="aotd-mini" style="background:#FAFAF8"><span style="position:absolute;left:14px;right:0;top:32px;height:34px;background:#7FB9E0"></span><span style="position:absolute;left:8px;top:4px;display:flex;flex-direction:column;font:26px/.95 \'DM Serif Display\',serif;color:#1E3350"><span>A</span><span>R</span><span>T</span></span></span>',
     chapter: '<span class="aotd-mini" style="background:var(--mc)"><span style="position:absolute;inset:6px;border-radius:6px;background:#2E6A3C"></span><span style="position:absolute;left:0;top:0;width:58px;height:36px;padding:4px 6px;border-radius:0 0 8px 0;background:var(--mc);font:11px/1 \'Permanent Marker\',cursive;color:#111">Art of Today</span><span style="position:absolute;left:0;bottom:0;width:70%;height:22px;border-radius:0 8px 0 0;background:var(--mc)"></span></span>',
-    tabloid: '<span class="aotd-mini" style="background:var(--mc)"><span style="position:absolute;left:6px;top:2px;font:22px Anton,sans-serif;color:#111;white-space:nowrap">ART OF TODAY</span><span style="position:absolute;left:34px;top:34px;width:70px;height:52px;background:#6B6B6B"></span></span>',
-    calendar: '<span class="aotd-mini" style="background:#E7E5E0"><span style="position:absolute;left:6px;top:6px;width:62%;height:44px;background:var(--mc)"></span><span style="position:absolute;right:6px;top:6px;width:26%;height:64px;background:var(--mc)"></span><span style="position:absolute;left:8px;top:48px;font:22px \'Archivo Black\',sans-serif;color:#111">10</span><span style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#111"></span></span>'
+    tabloid: '<span class="aotd-mini am-wall"><b>ART OF TODAY ART OF TODAY</b><b>ART OF<i></i>TODAY</b><b>ART OF TODAY ART OF TODAY</b><i class="am-art"></i><u></u></span>',
+    calendar: '<span class="aotd-mini am-date"><b>' + String(new Date().getDate()).padStart(2, '0') + '</b><i class="am-art"></i><u></u></span>'
 };
 
 function aotdBoards() {
@@ -2796,11 +2789,11 @@ function renderAotdTiles() {
         const color = aotdColor(d, s);
         return '<div class="aotd-tile' + (chosen ? ' is-on' : '') + '">'
             + '<button type="button" class="aotd-tile-main" data-action="aotd-tile" data-id="' + d.id + '" aria-pressed="' + chosen + '">'
-            + '<span class="aotd-mini-wrap" aria-hidden="true" style="--mc:' + (color || '#3B8FD9') + '">' + AOTD_MINIS[d.id] + '</span>'
+            + '<span class="aotd-mini-wrap" aria-hidden="true" style="--mc:' + color + '">' + AOTD_MINIS[d.id] + '</span>'
             + '<span class="aotd-tile-name">' + String(i + 1).padStart(2, '0') + ' ' + d.name + '</span>'
             + '<span class="aotd-tile-status">' + (random ? (chosen ? 'In the rotation' : 'Left out') : (chosen ? 'Shown every day' : 'Not used')) + '</span></button>'
             + '<div class="aotd-tile-tools">'
-            + (d.colors ? '<select class="aotd-tile-color" data-id="' + d.id + '" aria-label="' + d.name + ' ' + d.colors[0].toLowerCase() + ' color">' + d.colors[1].map(c => '<option value="' + c[0] + '"' + (c[0] === color ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select>' : '<span class="aotd-tile-nocolor"></span>')
+            + '<select class="aotd-tile-color" data-id="' + d.id + '" aria-label="' + d.name + ' ' + d.colors[0].toLowerCase() + ' color">' + d.colors[1].map(c => '<option value="' + c[0] + '"' + (c[0] === color ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select>'
             + '<button type="button" class="aotd-tile-peek" data-action="aotd-peek" data-id="' + d.id + '" aria-label="Preview ' + d.name + '"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'
             + '</div></div>';
     }).join('');
