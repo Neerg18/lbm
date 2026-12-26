@@ -3,7 +3,8 @@
  Styles for the Art of Today pop-up in aotd.js: one piece from the archive, once a day, in one of three designs.
  Loads with aotd.js, only on a day the pop-up is due (and with Admin, for its settings and previews).
  Inside the card everything is sized in cqw (1cqw = 1% of the card's width), so each design scales as one
- piece. Computers get a wide poster and phones a tall one.
+ piece. Computers get a wide poster and phones a tall one. aotd.js sets the poster's colors: --aotd-ink (the
+ poster), --aotd-pop (the Tabloid's headline) and --aotd-tape (the Calendar's tape).
 */
 
 .aotd {
@@ -42,7 +43,7 @@
 .aotd-fit2 { --fit-lines: 2; }
 .aotd-measure, .aotd-measure * { animation: none !important; }
 /* ─── 01 Chapter frame: the art in a colored frame with cut-out corners ─── */
-.aotd-chapter { --aotd-ink: #F4A6C8; --aotd-focus: #FFFFFF; border-radius: 6px; background: var(--aotd-ink); color: #111111; font-family: 'Archivo Black', 'Arial Black', sans-serif; }
+.aotd-chapter { --aotd-focus: #FFFFFF; border-radius: 6px; background: var(--aotd-ink); color: #111111; font-family: 'Archivo Black', 'Arial Black', sans-serif; }
 .aotd-chapter .aotd-frame > * { position: absolute; }
 .ch-art { overflow: hidden; background: #173D22; }
 .ch-art img { width: 100%; height: 100%; object-fit: cover; }
@@ -65,12 +66,12 @@
    --w by --h is the picture: as big as fits in --mw by --mh, in its own shape (--ar, set by aotd.js) */
 .aotd-tabloid, .aotd-calendar { --ar: .75; }
 .aotd-tabloid .aotd-frame, .aotd-calendar .aotd-frame { --w: min(var(--mw), calc(var(--mh) * var(--ar))); --h: calc(var(--w) / var(--ar)); overflow: hidden; }
-.aotd-tabloid { --aotd-ink: #FFE53B; background: var(--aotd-ink); color: #111111; }
+.aotd-tabloid { background: var(--aotd-ink); color: #111111; }
 .tb-wall, .tb-name, .tb-view, .tb-date { font-family: 'Anton', 'Arial Narrow', Impact, sans-serif; font-weight: 400; text-transform: uppercase; }
 .tb-wall { position: absolute; display: flex; flex-direction: column; line-height: 1.02; white-space: nowrap; }
 .tb-line { flex: none; }
 .tb-line:nth-of-type(even) { color: transparent; -webkit-text-stroke: .3cqw #111111; }
-.tb-title { font: inherit; line-height: 1.02; color: #E5202B; }
+.tb-title { font: inherit; line-height: 1.02; color: var(--aotd-pop); }
 .tb-art { position: absolute; width: var(--w); height: var(--h); outline-style: solid; outline-color: #FFFFFF; border: solid #111111; box-sizing: content-box; background: #FFFFFF; }
 .tb-art img, .ca-print img { width: 100%; height: 100%; object-fit: var(--fit, contain); }
 .aotd-tabloid .tb-art:focus-visible { outline: 3px dashed #FFFFFF; }
@@ -85,14 +86,14 @@
 .aotd-tabloid .tb-view:focus-visible, .aotd-calendar .ca-view:focus-visible { outline-color: #FFFFFF; }
 
 /* ─── 03 Calendar: the day's number as big as the poster, with the piece inside it and taped next to it ─── */
-.aotd-calendar { --aotd-ink: #8B6CF6; background: var(--aotd-ink); color: #111111; }
+.aotd-calendar { background: var(--aotd-ink); color: #111111; }
 .ca-num { position: absolute; font: 400 var(--nf)/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: -.09em; white-space: nowrap; }
 .ca-num span { display: block; padding-right: .14em; }
 .ca-num span:first-child { color: #111111; -webkit-text-stroke: .023em #111111; }
 .ca-num span + span { position: absolute; left: 0; top: 0; transform: translate(-.02em, -.02em); color: transparent; background: var(--img) 50% 30% / cover; -webkit-background-clip: text; background-clip: text; }
 .ca-mon { position: absolute; z-index: 3; font-family: 'Caveat', cursive; font-weight: 700; line-height: 1; color: #FFFFFF; transform: rotate(-8deg); -webkit-text-stroke: .107em #111111; paint-order: stroke fill; }
 .ca-print { position: absolute; z-index: 2; width: var(--w); height: var(--h); box-sizing: content-box; border: solid #FFFFFF; outline: 3px solid #111111; background: #FFFFFF; transform: rotate(5deg); }
-.ca-tape { position: absolute; left: 50%; box-sizing: border-box; width: max-content; background: #FFE53B; color: #111111; font-family: 'Archivo Black', 'Arial Black', sans-serif; line-height: 1.2; text-align: center; transform: translateX(-50%) rotate(-8deg); }
+.ca-tape { position: absolute; left: 50%; box-sizing: border-box; width: max-content; background: var(--aotd-tape); color: #111111; font-family: 'Archivo Black', 'Arial Black', sans-serif; line-height: 1.2; text-align: center; transform: translateX(-50%) rotate(-8deg); }
 .ca-tape h2 { --fit-lines: 2; font: inherit; }
 .ca-strip { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; background: #111111; color: #FFFFFF; }
 .ca-text { flex: 1; min-width: 0; }

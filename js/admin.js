@@ -2767,7 +2767,7 @@ async function previewAotd(designId) {
 }
 
 const AOTD_MINIS = {
-    chapter: '<span class="aotd-mini" style="background:var(--mc)"><span style="position:absolute;inset:6px;border-radius:6px;background:#2E6A3C"></span><span style="position:absolute;left:0;top:0;width:58px;height:36px;padding:4px 6px;border-radius:0 0 8px 0;background:var(--mc);font:11px/1 \'Permanent Marker\',cursive;color:#111">Art of Today</span><span style="position:absolute;left:0;bottom:0;width:70%;height:22px;border-radius:0 8px 0 0;background:var(--mc)"></span></span>',
+    chapter: '<span class="aotd-mini" style="background:var(--aotd-ink)"><span style="position:absolute;inset:6px;border-radius:6px;background:#2E6A3C"></span><span style="position:absolute;left:0;top:0;width:58px;height:36px;padding:4px 6px;border-radius:0 0 8px 0;background:var(--aotd-ink);font:11px/1 \'Permanent Marker\',cursive;color:#111">Art of Today</span><span style="position:absolute;left:0;bottom:0;width:70%;height:22px;border-radius:0 8px 0 0;background:var(--aotd-ink)"></span></span>',
     tabloid: '<span class="aotd-mini am-wall"><b>ART OF TODAY ART OF TODAY</b><b>ART OF<i></i>TODAY</b><b>ART OF TODAY ART OF TODAY</b><i class="am-art"></i><u></u></span>',
     calendar: '<span class="aotd-mini am-date"><b>' + String(new Date().getDate()).padStart(2, '0') + '</b><i class="am-art"></i><u></u></span>'
 };
@@ -2786,18 +2786,27 @@ function renderAotdTiles() {
         : 'Tap the design to use every day.';
     box.innerHTML = AOTD_DESIGNS.map((d, i) => {
         const chosen = random ? !s.off.includes(d.id) : s.design === d.id;
-        const color = aotdColor(d, s);
-        return '<div class="aotd-tile' + (chosen ? ' is-on' : '') + '">'
+        const fixed = aotdFixed(d, s);
+        return '<div class="aotd-tile' + (chosen ? ' is-on' : '') + '" data-design="' + d.id + '">'
             + '<button type="button" class="aotd-tile-main" data-action="aotd-tile" data-id="' + d.id + '" aria-pressed="' + chosen + '">'
-            + '<span class="aotd-mini-wrap" aria-hidden="true" style="--mc:' + color + '">' + AOTD_MINIS[d.id] + '</span>'
+            + '<span class="aotd-mini-wrap" aria-hidden="true">' + AOTD_MINIS[d.id] + '</span>'
             + '<span class="aotd-tile-name">' + String(i + 1).padStart(2, '0') + ' ' + d.name + '</span>'
             + '<span class="aotd-tile-status">' + (random ? (chosen ? 'In the rotation' : 'Left out') : (chosen ? 'Shown every day' : 'Not used')) + '</span></button>'
             + '<div class="aotd-tile-tools">'
-            + '<select class="aotd-tile-color" data-id="' + d.id + '" aria-label="' + d.name + ' ' + d.colors[0].toLowerCase() + ' color">' + d.colors[1].map(c => '<option value="' + c[0] + '"' + (c[0] === color ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select>'
+            + '<select class="aotd-tile-color" data-id="' + d.id + '" aria-label="' + d.name + ' ' + d.colors[0].toLowerCase() + ' color">' + [['', 'Match art'], ...d.colors[1]].map(c => '<option value="' + c[0] + '"' + (c[0] === fixed ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select>'
             + '<button type="button" class="aotd-tile-peek" data-action="aotd-peek" data-id="' + d.id + '" aria-label="Preview ' + d.name + '"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'
             + '</div></div>';
     }).join('');
     $$('input[name="aotd-mode"]').forEach(r => { r.checked = r.value === (random ? 'random' : 'one'); r.closest('.aotd-mode').classList.toggle('is-on', r.checked); });
+    paintAotdTiles();
+}
+// The tiles wear the colors their preview has. For Match art those come from today's piece, which may have to load first
+async function paintAotdTiles() {
+    const s = aotdFormSettings(), post = aotdPick(s), url = post ? firstImage(post) : '';
+    $$('#aotd-tiles .aotd-tile').forEach(t => aotdPaint($('.aotd-mini-wrap', t), aotdColors(aotdDesign(t.dataset.design), s, url)));
+    if (!url || aotdPics.has(url)) return;
+    await aotdImage(url);
+    if (aotdPics.has(url)) paintAotdTiles();
 }
 function syncAotdArtFields() {
     const art = ($('input[name="aotd-art"]:checked') || {}).value || 'all';
@@ -2879,7 +2888,7 @@ Object.assign(actions, {
     'aotd-peek': el => previewAotd(el.dataset.id),
     'aotd-tile': el => aotdTile(el.dataset.id),
     'aotd-choose': () => openAotdPostPicker(),
-    'aotd-pick-post': el => { byId('s-aotd-post').value = el.dataset.id; renderAotdPicked(); Modals.close(byId('picker-modal')); },
+    'aotd-pick-post': el => { byId('s-aotd-post').value = el.dataset.id; renderAotdPicked(); paintAotdTiles(); Modals.close(byId('picker-modal')); },
     // Admin
     'logout': () => logoutAdmin(),
     'chf-save': () => saveCharacter(),
@@ -3413,7 +3422,7 @@ const ADMIN_HTML = `
             </div>
             <p class="hint" id="aotd-mode-help"></p>
             <div class="aotd-tiles" id="aotd-tiles"></div>
-            <p class="hint">Some designs have a color to choose under their picture. The eye button previews that design.</p>
+            <p class="hint"><b>Match art</b> gives the poster a color that goes with the piece, so it changes with the art. You can also pick one color that always stays. The eye button previews that design.</p>
         </div>
 
         <div class="aotd-sec">
@@ -3852,8 +3861,9 @@ function buildDashboard() {
         else if (t.id === 'wip-file') wipFromFile(t);
         else if (t.name === 'wip-show') { WIPD.dirty = true; wipPreview(); }
         else if (t.name === 'aotd-mode' && Aotd.draft) { Aotd.draft.mode = t.value; renderAotdTiles(); }
-        else if (t.name === 'aotd-art') syncAotdArtFields();
-        else if (t.classList && t.classList.contains('aotd-tile-color') && Aotd.draft) { Aotd.draft.colors[t.dataset.id] = t.value; const m = t.closest('.aotd-tile').querySelector('.aotd-mini-wrap'); if (m) m.style.setProperty('--mc', t.value); }
+        else if (t.name === 'aotd-art') { syncAotdArtFields(); paintAotdTiles(); }
+        else if (t.id === 's-aotd-board' || t.id === 's-aotd-nsfw') paintAotdTiles();
+        else if (t.classList && t.classList.contains('aotd-tile-color') && Aotd.draft) { Aotd.draft.inks[t.dataset.id] = t.value; paintAotdTiles(); }
     });
 
     // Paste images straight into a new post
