@@ -33,6 +33,13 @@ Every update to the site gets its own version number. The numbers stay under 7.1
   - If you update by hand, upload `js/logic.js` and `js/admin.js`, then `index.html`. · [#45](https://github.com/Neerg18/lbm/pull/45)
 - **Hotfix (Dec 23): Featured shows the sketch and the finished piece.** When a post with a sketch fills the big panel on Home, the picture fades from the finished piece to the sketch and back, then the page moves on to the next piece as before. It's a soft fade in place, with no slide, and it works for every post that has a sketch, old and new. Posts without one look the same as before, and so does the slider inside a post. Visitors who ask for less motion just see the finished piece. If you update by hand, upload `css/style.css`, `js/logic.js` and `js/admin.js`, then `index.html`. · [#46](https://github.com/Neerg18/lbm/pull/46)
 - **Hotfix (Dec 23): more room in Featured on phones.** Phones now show three panels, the big one and two under it, so each picture is easier to see. All five featured pieces still take their turn. Computers and tablets keep five panels. If you update by hand, upload `css/style.css` and `js/logic.js`, then `index.html`. · [#47](https://github.com/Neerg18/lbm/pull/47)
+- **Hotfix (Dec 26): new Art of Today designs.** Seven designs are gone (Botanical, Cinema, Calligraphy, Magazine, Caption strip, Editorial and Award band), and two of the three that stay are redrawn:
+  - **Tabloid:** the headline runs across the whole poster in slanted rows, with your piece on top, the date on a star-shaped sticker, and a black band with the title and button.
+  - **Calendar:** the day's number fills the poster with your art inside it, and the whole piece is taped on next to it as a print.
+  - **Chapter frame** is the same as before.
+  - Both new posters show your piece whole and in color (only very long or very wide pictures get white edges), fill the screen better on phones, and have their own entrance and exit.
+  - **Your settings carry over:** the colors, headline, message and timing stay. If you had picked a design that's gone, Tabloid shows instead.
+  - If you update by hand, upload `css/aotd.css`, `css/admin.css`, `js/aotd.js`, `js/admin.js` and `js/logic.js`, then `index.html`. · [#48](https://github.com/Neerg18/lbm/pull/48)
 
 ## 7.0.28 · 2026-12-23
 **Featured is now a comic page** · [#40](https://github.com/Neerg18/lbm/pull/40) · [code](https://github.com/Neerg18/lbm/tree/d61ab45)
