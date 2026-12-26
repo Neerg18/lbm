@@ -9,13 +9,14 @@
 'use strict';
 
 // `fonts` is the Google Fonts query a design needs (loaded only when it's shown), `check` the faces to wait for,
-// `colors` the choices offered in Admin (the first is the default)
+// `colors` the fixed colors offered in Admin next to Match art (the first one stands in for art without colors),
+// `ink` how far a matched color has to stand out from black text
 const AOTD_DESIGNS = [
-    { id: 'chapter', name: 'Chapter frame', fonts: 'family=Archivo+Black&family=Permanent+Marker', check: ['40px "Permanent Marker"', '20px "Archivo Black"'], colors: ['Frame', [['#F4A6C8', 'Pink'], ['#F2C230', 'Yellow'], ['#9ED6C8', 'Mint'], ['#C9A7F5', 'Lilac']]] },
-    { id: 'tabloid', name: 'Tabloid', fonts: '', check: ['40px Anton'], colors: ['Paper', [['#FFE53B', 'Yellow'], ['#FF8CC6', 'Pink'], ['#7FD3F7', 'Blue'], ['#F3EBDD', 'Cream']]] },
-    { id: 'calendar', name: 'Calendar', fonts: 'family=Archivo+Black&family=Caveat:wght@700', check: ['20px "Archivo Black"', '700 40px Caveat'], colors: ['Accent', [['#8B6CF6', 'Violet'], ['#E5483A', 'Red'], ['#8FD19E', 'Green']]] }
+    { id: 'chapter', name: 'Chapter frame', fonts: 'family=Archivo+Black&family=Permanent+Marker', check: ['40px "Permanent Marker"', '20px "Archivo Black"'], colors: ['Frame', [['#F4A6C8', 'Pink'], ['#F2C230', 'Yellow'], ['#9ED6C8', 'Mint'], ['#C9A7F5', 'Lilac']]], ink: 7 },
+    { id: 'tabloid', name: 'Tabloid', fonts: '', check: ['40px Anton'], colors: ['Paper', [['#FFE53B', 'Yellow'], ['#FF8CC6', 'Pink'], ['#7FD3F7', 'Blue'], ['#F3EBDD', 'Cream']]], ink: 8 },
+    { id: 'calendar', name: 'Calendar', fonts: 'family=Archivo+Black&family=Caveat:wght@700', check: ['20px "Archivo Black"', '700 40px Caveat'], colors: ['Accent', [['#8B6CF6', 'Violet'], ['#E5483A', 'Red'], ['#8FD19E', 'Green']]], ink: 5.5 }
 ];
-const AOTD_DEFAULTS = { mode: 'random', off: [], design: 'tabloid', art: 'all', board: '', post: '', skipNsfw: true, headline: 'Art of Today', message: 'One piece a day, picked just for you.', delay: 2, anim: 'design', phones: true, colors: {} };
+const AOTD_DEFAULTS = { mode: 'random', off: [], design: 'tabloid', art: 'all', board: '', post: '', skipNsfw: true, headline: 'Art of Today', message: 'One piece a day, picked just for you.', delay: 2, anim: 'design', phones: true, inks: {} };
 const AOTD_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const AOTD_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const AOTD_ARROW = '<svg class="aotd-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -26,17 +27,37 @@ function aotdSettings(cfg = currentConfig) {
     s.off = Array.isArray(s.off) ? s.off.filter(aotdDesign) : [];
     if (s.off.length >= AOTD_DESIGNS.length) s.off = [];
     if (!aotdDesign(s.design)) s.design = AOTD_DEFAULTS.design;
-    // The first version only had a Tabloid paper color
-    s.colors = Object.assign({}, cfg.aotdColor ? { tabloid: cfg.aotdColor } : {}, s.colors || {});
+    // Fixed colors picked in Admin, by design. The others match the art. (`colors` is from before Match art)
+    s.inks = Object.assign({}, s.inks);
+    delete s.colors;
     s.delay = [1, 2, 5].includes(Number(s.delay)) ? Number(s.delay) : 2;
     if (!['design', 'fade', 'none'].includes(s.anim)) s.anim = 'design';
     return s;
 }
 function aotdDesign(id) { return AOTD_DESIGNS.find(d => d.id === id) || null; }
-function aotdColor(design, s) {
-    const list = design.colors[1].map(c => c[0]);
-    return list.includes(s.colors[design.id]) ? s.colors[design.id] : list[0];
+function aotdFixed(design, s) { return design.colors[1].map(c => c[0]).find(c => c === s.inks[design.id]) || ''; }
+/* Match art. The poster takes a color that goes with the picture but isn't its main one, so the art stands out:
+   the picture's own second color, or the opposite of its main color if it only has one. The red headline and the
+   yellow tape take the main color. Art without colors, or from another website, gets the design's own colors */
+function aotdColors(design, s, url) {
+    const fixed = aotdFixed(design, s), pic = aotdPics.get(url), tint = !fixed && pic && pic.tint;
+    if (!tint) return { ink: fixed || design.colors[1][0][0], pop: '#E5202B', tape: '#FFE53B' };
+    const [h, sat] = hexToHsl(tint.a), [h2, sat2] = hexToHsl(tint.b), own = Math.abs((h2 - h + 540) % 360 - 180) >= 45;
+    // Yellow is the painter's opposite of purple. The one on a screen's color wheel is a murky lime
+    const facing = (h + 180) % 360, hue = own ? h2 : facing > 58 && facing < 115 ? 52 : facing;
+    // Goes lighter or darker until the color reads well
+    const shade = (hue, sat, l, step, reads) => { let c = hslToHex(hue, sat, l); while (!reads(c) && l > 6 && l < 95) c = hslToHex(hue, sat, l += step); return c; };
+    // Bright greens glare, so those stay softer
+    const ink = shade(hue, hue > 95 && hue < 170 ? clamp(sat2, 40, 52) : own ? clamp(sat2, 80, 95) : 85, 56, 2, c => contrastRatio(c, '#111111') >= design.ink);
+    // Dark yellow and orange are mud: orange art gets a red headline, and yellow art a dark shade of the poster's color
+    const deep = x => x > 18 && x < 45 ? 10 : x >= 45 && x < 100 ? 0 : x || 360;
+    return {
+        ink,
+        pop: shade(deep(h) || deep(hue) || 350, clamp(sat, 72, 92), 48, -2, c => contrastRatio(c, ink) >= 3),
+        tape: shade(h, clamp(sat, 78, 100), 60, 2, c => contrastRatio(c, '#111111') >= 9)
+    };
 }
+function aotdPaint(el, c) { for (const k in c) el.style.setProperty('--aotd-' + k, c[k]); }
 function aotdDayNumber() {
     const d = new Date();
     return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
@@ -126,11 +147,11 @@ function aotdFonts(design) {
         .then(() => Promise.all(design.check.map(f => document.fonts.load(f).catch(() => {}))));
     return Promise.race([loaded, wait(2500)]);
 }
-// Loads the picture ahead of time and remembers its shape (width / height)
-const aotdShapes = new Map();
-function aotdShape(img, url) { if (img.naturalWidth) aotdShapes.set(url, img.naturalWidth / img.naturalHeight); }
+// Loads the picture ahead of time and remembers its shape (width / height) and its two strongest colors
+const aotdPics = new Map();
+function aotdStudy(img, url) { if (img.naturalWidth) aotdPics.set(url, { ar: img.naturalWidth / img.naturalHeight, tint: pictureTint(img) }); }
 function aotdImage(url) {
-    return new Promise(r => { const img = new Image(); img.onload = () => { aotdShape(img, url); r(); }; img.onerror = r; img.src = url; setTimeout(r, 2500); });
+    return new Promise(r => { const img = new Image(); img.onload = () => { aotdStudy(img, url); r(); }; img.onerror = r; img.src = url; setTimeout(r, 2500); });
 }
 function aotdPrepare(design, post) { return Promise.all([aotdFonts(design), aotdImage(firstImage(post))]); }
 
@@ -173,18 +194,19 @@ function openAotd(post, design, s, preview) {
     if (!el || Modals.isOpen(el)) return;
     const paper = byId('aotd-paper'), url = firstImage(post);
     paper.className = 'aotd-paper aotd-' + design.id;
-    paper.style.setProperty('--aotd-ink', aotdColor(design, s));
     paper.innerHTML = '<div class="aotd-frame">' + AOTD_RENDER[design.id](aotdData(post, s)) + '</div>';
     el.dataset.design = design.id;
-    // The Tabloid and Calendar fit themselves around the picture's shape. Very long pictures get some white around them
-    const shape = () => {
-        const ar = aotdShapes.get(url) || 0, room = Math.min(2.2, Math.max(.5, ar || .75));
+    // The colors match the picture, and the Tabloid and Calendar fit themselves around its shape. Very long pictures
+    // get some white around them
+    const suit = () => {
+        aotdPaint(paper, aotdColors(design, s, url));
+        const ar = (aotdPics.get(url) || {}).ar || 0, room = Math.min(2.2, Math.max(.5, ar || .75));
         paper.style.setProperty('--ar', room);
         paper.style.setProperty('--fit', room === ar ? 'cover' : 'contain');
     };
-    shape();
+    suit();
     // A slow picture can arrive after the pop-up opened
-    if (!aotdShapes.has(url)) $('img', paper).onload = e => { aotdShape(e.target, url); shape(); aotdFit(); };
+    if (!aotdPics.has(url)) $('img', paper).onload = e => { aotdStudy(e.target, url); suit(); aotdFit(); };
     // Visitors whose device asks for less motion get a simple fade
     const anim = reduceMotion() && s.anim === 'design' ? 'fade' : s.anim;
     el.dataset.anim = anim;

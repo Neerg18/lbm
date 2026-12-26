@@ -455,7 +455,7 @@
 .aotd-mode { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; border: 2px solid var(--line-strong); border-radius: 12px; font-weight: 700; cursor: pointer; }
 .aotd-mode.is-on { border-color: var(--hl); }
 .aotd-mode input { width: 18px; height: 18px; accent-color: var(--hl); }
-.aotd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(140px, 22%), 1fr)); gap: 12px; }
+.aotd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(152px, 22%), 1fr)); gap: 12px; }
 .aotd-tile { display: flex; flex-direction: column; border: 3px solid var(--line); border-radius: 14px; background: var(--post-bg); overflow: hidden; transition: border-color .2s; }
 .aotd-tile.is-on { border-color: var(--hl); }
 .aotd-tile-main { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 6px; text-align: left; color: var(--text); }
@@ -463,11 +463,11 @@
 .aotd-mini-wrap { display: block; transition: opacity .2s, filter .2s; }
 .aotd-mini { position: relative; display: block; height: 96px; border-radius: 8px; overflow: hidden; box-sizing: border-box; }
 .aotd-mini span { box-sizing: border-box; }
-/* Small drawings of the Tabloid and Calendar. --mc is the color picked for the design */
+/* Small drawings of the Tabloid and Calendar. They wear the colors of the piece the preview would show */
 .am-art { position: absolute; border: 2px solid #111111; outline: 2px solid #FFFFFF; box-shadow: 4px 4px 0 2px #111111; background: radial-gradient(circle at 60% 32%, #FFD54A 0 17%, transparent 18%), linear-gradient(155deg, #2C1F6B 62%, #FF5FA2 62.6%); }
-.am-wall, .am-date { background: var(--mc); container-type: inline-size; }
+.am-wall, .am-date { background: var(--aotd-ink); container-type: inline-size; }
 .am-wall b { position: relative; left: -34px; top: -6px; display: block; width: 260px; font: 27px/1.08 'Anton', sans-serif; white-space: nowrap; text-align: center; color: #111111; transform: rotate(-9deg); }
-.am-wall b:nth-of-type(2) { left: 50%; width: 260px; margin-left: -130px; color: #E5202B; }
+.am-wall b:nth-of-type(2) { left: 50%; width: 260px; margin-left: -130px; color: var(--aotd-pop); }
 .am-wall b i { display: inline-block; width: 56px; }
 .am-wall .am-art { left: calc(50% - 21px); top: 9px; width: 42px; height: 60px; }
 .am-wall u, .am-date u { position: absolute; left: -4px; right: -4px; bottom: -4px; height: 20px; background: #111111; }
@@ -477,7 +477,7 @@
 .aotd-tile-name { font-weight: 800; font-size: .92rem; }
 .aotd-tile-status { font-size: .78rem; color: var(--text-3); }
 .aotd-tile-tools { display: flex; align-items: center; gap: 6px; padding: 0 8px 8px; }
-.aotd-tile-color { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; border-radius: 8px; font-size: .82rem; }
+.aotd-tile-color { flex: 1; min-width: 0; min-height: 36px; padding: 0 16px 0 7px; border-radius: 8px; background-position: calc(100% - 9px) 52%, calc(100% - 4px) 52%; font-size: .82rem; }
 .aotd-tile-peek { flex: none; width: 40px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--text-2); }
 .aotd-tile-peek:hover { color: var(--text); border-color: var(--hl); }
 .aotd-indent { margin-left: 28px; max-width: 320px; }

@@ -21,7 +21,7 @@
 // The site's version (see CHANGELOG.md). Raise it with every update, and the ?v= tags in index.html too:
 // the lazy files below are fetched with it, so a new number makes browsers get fresh copies.
 const NEERG_VERSION = '7.0.29';
-const NEERG_BUILD = NEERG_VERSION + 'f'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
+const NEERG_BUILD = NEERG_VERSION + 'g'; // the ?v= tag on the code files: a new letter for each hotfix, so browsers don't mix old files with new ones
 // Where the code files live: the js folder beside index.html, or on jsDelivr for a one-file site (one-file/index.html).
 // The files that load when they're needed (see lazy below) come from this same folder, their styles from the css folder beside it.
 const CODE_BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;

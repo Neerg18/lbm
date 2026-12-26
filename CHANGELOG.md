@@ -40,6 +40,10 @@ Every update to the site gets its own version number. The numbers stay under 7.1
   - Both new posters show your piece whole and in color (only very long or very wide pictures get white edges), fill the screen better on phones, and have their own entrance and exit.
   - **Your settings carry over:** the colors, headline, message and timing stay. If you had picked a design that's gone, Tabloid shows instead.
   - If you update by hand, upload `css/aotd.css`, `css/admin.css`, `js/aotd.js`, `js/admin.js` and `js/logic.js`, then `index.html`. · [#48](https://github.com/Neerg18/lbm/pull/48)
+- **Hotfix (Dec 26): Art of Today matches the art.** Each poster now takes its color from the piece it shows: a second color that's in the art, or the opposite of its main color if it only has one. The Tabloid's red headline and the Calendar's tape follow too, and the words always stay easy to read.
+  - **In Admin → Site info → Art of Today**, the color menu under each design starts on **Match art**. You can still pick one color that always stays. Colors picked before this update start over on Match art.
+  - Black and white art, and pictures from another website, get the design's usual colors.
+  - If you update by hand, upload `css/aotd.css`, `css/admin.css`, `js/aotd.js`, `js/admin.js` and `js/logic.js`, then `index.html`. · [#49](https://github.com/Neerg18/lbm/pull/49)
 
 ## 7.0.28 · 2026-12-23
 **Featured is now a comic page** · [#40](https://github.com/Neerg18/lbm/pull/40) · [code](https://github.com/Neerg18/lbm/tree/d61ab45)
